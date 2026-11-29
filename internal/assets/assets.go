@@ -56,7 +56,7 @@ func Paths() []string {
 	return out
 }
 
-// Handler serves the embedded icons.
+// Handler serves the embedded icons and the manifest.
 func Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		a, ok := routes[r.URL.Path]

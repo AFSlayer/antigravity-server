@@ -1,13 +1,13 @@
 package assets
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"image/png"
 	"math"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 )
 
@@ -35,7 +35,7 @@ func readManifest(t *testing.T) manifest {
 		t.Fatal(err)
 	}
 	var m manifest
-	dec := json.NewDecoder(strings.NewReader(string(data)))
+	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&m); err != nil {
 		t.Fatalf("manifest is not valid JSON: %v", err)
@@ -135,7 +135,10 @@ func TestHandlerServesManifestType(t *testing.T) {
 		t.Errorf("Content-Type = %q", got)
 	}
 	var m manifest
-	if err := json.Unmarshal(rec.Body.Bytes(), &m); err != nil || m.Display != "standalone" {
-		t.Errorf("served body is not the manifest: %v", err)
+	if err := json.Unmarshal(rec.Body.Bytes(), &m); err != nil {
+		t.Fatalf("served body is not JSON: %v", err)
+	}
+	if m.Display != "standalone" {
+		t.Errorf("served manifest has display %q, want standalone", m.Display)
 	}
 }

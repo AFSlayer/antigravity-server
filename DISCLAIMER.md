@@ -47,15 +47,15 @@ is allowed to do.
 
 [`internal/assets/files/`](internal/assets/files) contains Antigravity's favicon
 and app icon, extracted from the desktop app, and four Android app icons drawn
-from the favicon on antigravity.google on the same dark tile. They are included
-for one functional reason: the language server does not serve those paths, so
-without them a phone showing **Antigravity's own UI** gets a generic browser
-icon and a blank home-screen tile, and Chrome on Android cannot install it as an
-app. They identify Google's application, not this project, and
+from the favicon on antigravity.google on the same dark tile as that app icon.
+They are included for one functional reason: the language server does not serve
+those paths, so without them a phone showing **Antigravity's own UI** gets a
+generic browser icon and a blank home-screen tile, and Chrome on Android cannot
+install it as an app. They identify Google's application, not this project, and
 they are not used in any logo, wordmark, or branding position for Antigravity
 Remote. All rights in them remain Google's. If Google would rather they were not
-redistributed, open an issue and they will be removed in favour of reading them
-from the local installation.
+redistributed, open an issue and they will be removed, with the favicon and app
+icon read from the local installation instead.
 
 ## Your responsibility
 
