@@ -86,6 +86,8 @@ O Antigravity Server suporta o padrão Progressive Web App (PWA). Ao adicioná-l
 - **iOS (Safari)**: Toque em **Compartilhar (`⎋`)** → Selecione **Adicionar à Tela de Início**.
 - **Android (Chrome)**: Toque no **Menu (`⋮`)** → Selecione **Instalar aplicativo** ou **Adicionar à tela inicial**.
 
+No Android, o Chrome só o instala como aplicativo quando o servidor é aberto por HTTPS. Um atalho adicionado antes da v0.2.81 continua abrindo com a barra de endereço: remova-o e instale de novo.
+
 > [!TIP]
 > Executar como PWA garante que o patch de **ajuste 0px do teclado virtual** funcione com máxima suavidade.
 

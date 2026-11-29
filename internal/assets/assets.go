@@ -1,10 +1,12 @@
 // Package assets serves the icons that Antigravity's bundle references but its
 // language server does not provide: those paths fall through to the SPA shell, so a
-// phone asking for a favicon receives HTML.
+// phone asking for a favicon receives HTML. It also serves a web app manifest, so
+// Chrome on Android installs the UI as an app that opens without an address bar.
 //
-// The icon files are Antigravity's own, extracted from the desktop app and used
-// only to identify Google's application in the browser tab and on the home
-// screen. See DISCLAIMER.md.
+// The icon files are Antigravity's own: the favicon and home-screen icon are
+// extracted from the desktop app, and the Android icons are drawn from the
+// favicon on antigravity.google. They are used only to identify Google's
+// application in the browser tab and on the home screen. See DISCLAIMER.md.
 package assets
 
 import (
@@ -29,10 +31,17 @@ var routes = map[string]asset{
 	"/apple-touch-icon.png":              {"files/apple-touch-icon.png", "image/png"},
 	"/apple-touch-icon-precomposed.png":  {"files/apple-touch-icon.png", "image/png"},
 	"/assets/image/antigravity-logo.png": {"files/logo.png", "image/png"},
+	"/icon-192.png":                      {"files/icon-192.png", "image/png"},
+	"/icon-512.png":                      {"files/icon-512.png", "image/png"},
+	"/icon-maskable-192.png":             {"files/icon-maskable-192.png", "image/png"},
+	"/icon-maskable-512.png":             {"files/icon-maskable-512.png", "image/png"},
+	// Chrome fetches the manifest without cookies, so it has to be public too.
+	"/manifest.webmanifest": {"files/manifest.webmanifest", "application/manifest+json"},
 }
 
 // IsPublicPath reports whether a path may be served without authentication. These
-// are static icons, which carry nothing sensitive but must load on the login page.
+// are static icons and the manifest, which carry nothing sensitive but must load
+// on the login page.
 func IsPublicPath(path string) bool {
 	_, ok := routes[path]
 	return ok
@@ -47,7 +56,7 @@ func Paths() []string {
 	return out
 }
 
-// Handler serves the embedded icons.
+// Handler serves the embedded icons and the manifest.
 func Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		a, ok := routes[r.URL.Path]

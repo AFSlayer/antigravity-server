@@ -375,6 +375,7 @@ func TestHTMLInjection(t *testing.T) {
 		`id="agy-signin-banner"`,
 		`/__agy/api/signin/status`,
 		`href="/apple-touch-icon.png"`,
+		`<link rel="manifest" href="/manifest.webmanifest">`,
 		`src="/main.js?agy=testkey"`,
 		`div[data-testid="user-input-step"] div.bg-card:has(.user-input-buttons-container)`,
 		`div[data-testid="user-input-step"] div.bg-card:has([data-testid="queued-decorators"])`,
