@@ -1463,6 +1463,19 @@ func All() []Patch {
 			},
 			Replace: `${1}&&!window.__agyTopRoom${2}`,
 		},
+		// See load_older_focus.go. Optional because the button and its jump came in 2.35; a bundle that has both and is
+		// not matched is reported.
+		{
+			ID:           "load-older-focus-keyboard-only",
+			Desc:         "Keep the reader's place when a closing sheet hands focus back: the hidden Load older messages button jumps to the top only for keyboard focus",
+			Target:       MainJS,
+			Kind:         Regexp,
+			FindRe:       loadOlderFocusRe,
+			Accept:       loadOlderFocusIsOneButton,
+			Optional:     true,
+			Precondition: loadOlderFocusScrolls,
+			Replace:      loadOlderFocusReplace,
+		},
 		// The bundle ships a WebSocket transport that multiplexes every RPC over
 		// /connect-websocket, but only enables it behind ?useWebSocket=true. On
 		// iOS Safari the default fetch streaming transport regularly stalls
