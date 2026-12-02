@@ -86,7 +86,9 @@ var (
 
 	mobileNewConvoHeaderRe = regexp.MustCompile(`([a-zA-Z0-9_$]+)=\(\)=>([a-zA-Z0-9_$]+)\(\{select:a=>a\.location\.pathname==="\/"\}\)`)
 
-	mobileBackClearsSectionRe = regexp.MustCompile(`(?:((?:function [a-zA-Z0-9_$]+\(\)|[a-zA-Z0-9_$]+\.memo\(function\(\))\{var a=[a-zA-Z0-9_$]+\(\),b=[a-zA-Z0-9_$]+\()(\),c=[a-zA-Z0-9_$]+\(\),[\s\S]{1,800}?[\s\S]{0,600}?))?([a-zA-Z0-9_$]+\.createElement\([a-zA-Z0-9_$]+,\{iconName:"arrow_back",onClick:\(\)=>)\{?([a-zA-Z0-9_$]+)\(\)\}?(,"aria-label":"Back to home",dataTestId:"mobile-back-to-home"(?:,size:"[^"]+")?\}\))`)
+	mobileBackClearsSectionRe = regexp.MustCompile(`(?:((?:function [a-zA-Z0-9_$]+\(\)|[a-zA-Z0-9_$]+\.memo\(function\(\))\{var a=[a-zA-Z0-9_$]+\(\),b=[a-zA-Z0-9_$]+\()(\),c=[a-zA-Z0-9_$]+\(\),[\s\S]{1,800}?[\s\S]{0,600}?))?` +
+		`(?:([a-zA-Z0-9_$]+\.createElement\([a-zA-Z0-9_$]+,\{iconName:"arrow_back",onClick:\(\)=>)\{?([a-zA-Z0-9_$]+)\(\)\}?(,"aria-label":"Back to home",dataTestId:"mobile-back-to-home"(?:,size:"[^"]+")?\}\))|` +
+		mobileBackCustomPattern + `)`)
 	// Since 2.34 the row's icon comes first, its variant and whether it is selected depend on the layout, and it has a
 	// badge for its shortcut: groups 9 to 14 are that form's.
 	mobileHomeNewConvoRowRe = regexp.MustCompile(`(\{showNewConversation:a=!0,\s*(?:compact:[a-zA-Z0-9_$]+=!1,\s*)?className:[a-zA-Z0-9_$]+,\s*conciergeTestId:([a-zA-Z0-9_$]+)(?:,\s*[a-zA-Z0-9_$]+:[a-zA-Z0-9_$]+="[a-z]+")*\}\)\{[\s\S]{1,1000}?[\s\S]{0,1000}?;\s*)(?:return\s+|([a-zA-Z0-9_$]+)=)a\|\|((?:![a-zA-Z0-9_$]+\?\.hideConversationHistory\|\|)?[^?]{1,80}\?\s*[a-zA-Z0-9_$]+\.createElement\("div",\s*\{(?:ref:[a-zA-Z0-9_$]+,\s*)?className:[a-zA-Z0-9_$]+\((?:"flex flex-col gap-1\.5",\s*[a-zA-Z0-9_$]+|"flex flex-col",\s*[a-zA-Z0-9_$]+\?"gap-0\.5":(?:[a-zA-Z0-9_$]+\?"gap-1":)?"gap-1\.5",\s*[a-zA-Z0-9_$]+)\),\s*"data-testid":"sidebar-navigation-items"\},\s*)a&&(?:` +
@@ -182,7 +184,7 @@ var (
 			`(!\s*[a-zA-Z0-9_$]+\(\))\s*\)\s*\{\s*` +
 			`((?:var|let)\s+[a-zA-Z0-9_$]+\s*=[^;{}]{1,200};)\s*((?:[a-zA-Z0-9_$]+|\(\s*[a-zA-Z0-9_$]+\s*=\s*[a-zA-Z0-9_$]+\s*\))\s*\?\s*[a-zA-Z0-9_$]+\(\s*[a-zA-Z0-9_$]+\(\s*[a-zA-Z0-9_$]+\s*\)\s*\)\s*:\s*)` +
 			`\(\s*(?:[a-zA-Z0-9_$]+\s*!==\s*"clearStatus"\s*\|\|\s*[a-zA-Z0-9_$]+\?\.\(\)\s*\|\||[a-zA-Z0-9_$]+\s*===\s*"clearStatus"\s*&&)\s*` + userStatusSchemaDispatchExpr + `\s*,\s*([a-zA-Z0-9_$]+(?:\?\.)?\(\))\s*\)\s*\}\s*\})` +
-			`(\s*\}\s*finally\s*\{\s*[a-zA-Z0-9_$]+\(\)\s*\}\s*\}[\s\S]{1,1000}?[\s\S]{0,1000}?state\s*===\s*"signedOut"\s*\)\s*` + userStatusSchemaDispatchExpr + `(?:\s*,\s*[a-zA-Z0-9_$]+\(\s*[a-zA-Z0-9_$]+\.util\.resetApiState\(\)\s*\))?\s*;\s*else\s*\{\s*(?:var|let)\s+([a-zA-Z0-9_$]+)\s*=\s*!1\s*,[\s\S]{1,300}?;\s*)` +
+			`(\s*\}\s*finally\s*\{\s*[a-zA-Z0-9_$]+\(\)\s*\}\s*\}[\s\S]{1,1000}?[\s\S]{0,1000}?state\s*===\s*"signedOut"\s*\)\s*` + userStatusSchemaDispatchExpr + `(?:\s*,\s*[a-zA-Z0-9_$]+\(\s*[a-zA-Z0-9_$]+\.util\.resetApiState\(\)\s*\))*\s*;\s*else\s*\{\s*(?:var|let)\s+([a-zA-Z0-9_$]+)\s*=\s*!1\s*,[\s\S]{1,300}?;\s*)` +
 			`(` + userStatusSyncCallExpr + `)\s*;\s*(?:var|let)\s+([a-zA-Z0-9_$]+)\s*=\s*setInterval\(\s*\(\s*\)\s*=>\s*(?:\{\s*(` + userStatusSyncCallExpr + `)\s*\}|(?:void\s+)?(` + userStatusSyncCallExpr + `))\s*,\s*6E5\s*\)\s*;\s*` +
 			`return\s*\(\s*\)\s*=>\s*\{\s*[a-zA-Z0-9_$]+\s*=\s*!0\s*[;,]\s*clearInterval\(\s*[a-zA-Z0-9_$]+\s*\)\s*\}`,
 	)
@@ -724,10 +726,16 @@ func All() []Patch {
 			Enabled: mobile,
 			FindRe:  mobileBackClearsSectionRe,
 			Replace: `${1}!0${2}${3}${4}({clearSection:!0,clearProject:!0})${5}`,
+			// Since 2.37 a screen can give the button its own back action, and the home is only gone to without one:
+			// groups 6 to 15 are that form's, and the button must read one name for that action throughout.
+			Accept: mobileBackCustomIsOneName,
 			ReplaceMatch: func(g [][]byte, _ Options) string {
 				prefix := ""
 				if len(g[1]) > 0 {
 					prefix = string(g[1]) + `!0` + string(g[2])
+				}
+				if g[6] != nil {
+					return prefix + string(g[6]) + string(g[11]) + `({clearSection:!0,clearProject:!0})` + string(g[12])
 				}
 				return prefix + string(g[3]) + string(g[4]) + `({clearSection:!0,clearProject:!0})` + string(g[5])
 			},
@@ -1567,7 +1575,7 @@ func All() []Patch {
 		// present), retry with exponential backoff, and refresh on foreground wake.
 		// Optional because builds up to 2.28 already leave userStatus untouched on
 		// errors. 2.32 added a mode in which the function keeps the status, but
-		// the poll does not use it.
+		// the poll does not use it. 2.37 resets two API caches on sign-out.
 		{
 			ID:       "user-status-keep-on-error",
 			Desc:     "Keep loaded models and retry when a user-status refresh fails on a dropped socket",
