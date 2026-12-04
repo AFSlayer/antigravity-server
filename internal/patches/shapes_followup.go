@@ -4,20 +4,23 @@ import "regexp"
 
 // The function that picks the RPC transport, in each form it has had, sharing its head so that a search starts from
 // "function". Up to 2.22 it returns whether to use the WebSocket; 2.23 to 2.34 return "off", "explicit" or "hub"; 2.35
-// reads the parameter inline and falls back to "default". Each form is written token for token, so a release that
-// breaks its lines elsewhere is still matched.
+// reads the parameter inline and falls back to "default"; 2.38 is handed the query string it reads, as its parameter.
+// Each form is written token for token, so a release that breaks its lines elsewhere is still matched.
 var websocketTransport = func() (s struct {
-	re                                     *regexp.Regexp
-	names                                  map[string][]int
-	name, body, explicit, hub, legacy, now int
+	re                                                    *regexp.Regexp
+	names                                                 map[string][]int
+	name, param, body, explicit, hub, legacy, now, handed int
 }) {
 	var b shapeBuilder
 	b.raw(`function\s+`)
 	s.name = b.open()
 	b.raw(`[a-zA-Z0-9_$]+`)
 	b.close()
-	b.raw(`\s*`)
-	b.code(`(){`)
+	b.raw(`\s*\(\s*`)
+	s.param = b.open()
+	b.raw(`[a-zA-Z0-9_$]*`)
+	b.close()
+	b.raw(`\s*\)\s*\{`)
 	b.raw(`\s*(?:`)
 	s.body = b.open()
 	b.raw(`(?:var|let|const)\s+`)
@@ -45,7 +48,7 @@ var websocketTransport = func() (s struct {
 	b.close()
 	b.raw(`\s*`)
 	b.code(`==="2"`)
-	b.raw(`)|`)
+	b.raw(`)|(?:`)
 	s.now = b.open()
 	b.raw(`(?:var|let|const)\s+`)
 	b.code(`«nowFlag»=`)
@@ -56,7 +59,15 @@ var websocketTransport = func() (s struct {
 	b.raw(`\s*\)?\s*\.get\("useWebSocket"\)\s*`)
 	b.code(`;return «nowFlag»!==null?«nowFlag»==="true"?"explicit":"off":`)
 	b.close()
-	b.raw(`\s*`)
+	b.raw(`|`)
+	s.handed = b.open()
+	b.code(`«arg»=`)
+	b.raw(`\s*\(?\s*`)
+	b.code(`new URLSearchParams(«arg»)`)
+	b.raw(`\s*\)?\s*\.get\("useWebSocket"\)\s*`)
+	b.code(`;return «arg»!==null?«arg»==="true"?"explicit":"off":`)
+	b.close()
+	b.raw(`)\s*`)
 	b.code(`"default"`)
 	b.raw(`)\s*`)
 	b.code(`}`)
@@ -65,9 +76,17 @@ var websocketTransport = func() (s struct {
 }()
 
 // websocketTransportIsKnown says whether a match reads the wsTransport parameter from the same URLSearchParams it read
-// useWebSocket from, and the one name it read that into in every place.
+// useWebSocket from, and the one name it read that into in every place. The 2.38 form reads the query string it is
+// handed, into the same name, and only that form has a parameter.
 func websocketTransportIsKnown(g [][]byte) bool {
 	if !sameNames(g, websocketTransport.names) {
+		return false
+	}
+	param := string(g[websocketTransport.param])
+	if g[websocketTransport.handed] != nil {
+		return param != "" && string(g[websocketTransport.names["arg"][0]]) == param
+	}
+	if param != "" {
 		return false
 	}
 	at := func(role string) []byte { return g[websocketTransport.names[role][0]] }
@@ -82,6 +101,10 @@ func websocketTransportIsKnown(g [][]byte) bool {
 func renderWebsocketTransport(g [][]byte) string {
 	head := `function ` + string(g[websocketTransport.name]) + `(){`
 	switch {
+	case g[websocketTransport.handed] != nil:
+		param := string(g[websocketTransport.param])
+		return `function ` + string(g[websocketTransport.name]) + `(` + param + `){var _agyQ=` + param + `;` + string(g[websocketTransport.handed]) +
+			`new URLSearchParams(_agyQ).get("wsTransport")==="1"?"off":"explicit"}`
 	case g[websocketTransport.now] != nil:
 		return head + string(g[websocketTransport.now]) + `new URLSearchParams(window.location.search).get("wsTransport")==="1"?"off":"explicit"}`
 	case g[websocketTransport.legacy] != nil:
