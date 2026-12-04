@@ -205,7 +205,7 @@ func TestAnchorsMatchLiveBundle(t *testing.T) {
 		t.Error("mobile-new-convo-header: the home hook was not found")
 	} else if back := regexpFindSubmatch(mobileBackClearsSectionRe, mainJS); back == nil || len(back[1]) == 0 {
 		t.Error("mobile-back-clears-section: the titlebar around the back button was not found; the back button will not show for a selected project")
-	} else if hook := regexp.MustCompile(`b=([a-zA-Z0-9_$]+)\($`).FindSubmatch(back[1]); hook == nil || !bytes.Equal(hook[1], header[1]) {
+	} else if hook := regexp.MustCompile(`[bc]=([a-zA-Z0-9_$]+)\($`).FindSubmatch(back[1]); hook == nil || !bytes.Equal(hook[1], header[1]) {
 		t.Errorf("mobile-back-clears-section: the titlebar flags %q, not the home hook %q", hook, header[1])
 	}
 

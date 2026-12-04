@@ -22,7 +22,7 @@ var mobileSettingsProjects236 = func() string {
 		`\(\)\.settings\.isScreenVisible\("Provide Feedback"\),\{sharedNavItems:` + n + `,globalScreens:` + n + `,workspaces:` + n +
 		`,showWorkspacesSection:` + n + `\}=` + n + `\(\);[^;]{1,200};var ` + named("s236stack") + `=` + n + `\(!0\),[\s\S]{1,600}?;var ` +
 		named("s236current") + `=` + named("s236stackPath") + `\.path\[0\]\?\?` + n + `\.exiting\[0\],` + n + `=` + n +
-		`\?\.startsWith\("workspace:"\),` + named("s236back") + `=\s*\(\)=>\{[^{}]{0,120}\.pop\(\)\};)` +
+		`\?\.startsWith\("workspace:"\),\s*` + named("s236back") + `=\s*\(\)=>\{[^{}]{0,120}\.pop\(\)\};)` +
 		`(?P<s236list>return ` + named("s236react") + `\.createElement\("div",\{ref:` + named("s236stackHost") +
 		`\.setHost,className:"relative h-full w-full overflow-hidden"\},\s*` + n + `\.createElement\(` + n + `,\s*\{offset:-` + n +
 		`,active:` + n + `,depth:0,footer:` + n + `\.includes\("Account"\)\?` + n + `\.createElement\("div",\s*\{className:"flex flex-col border-t border-border p-1"\},\s*` +
@@ -37,7 +37,7 @@ var mobileSettingsProjects236 = func() string {
 		`\.exiting\.includes\(` + named("s236currentExiting") + `\),onExited:\(\)=>\{` + n + `\.onExited\(` + named("s236currentExited") + `\)\},header:` + n + `\.createElement\(` + n + `,\{onBack:` +
 		named("s236backUsed") + `\}\)\},` + n + `\.createElement\(` + n + `\.Provider,\{value:!0\},)` +
 		`(?P<s236content>` + n + `\?` + n + `\.createElement\(` + n + `,null\):` + n + `\(` + named("s236currentDrawn") + `,\s*` + n + `===1\))` +
-		`(?P<s236tail>\)\)\)\};[\s\S]+?var a=` + named("s236useApp") + `\(\),b=!!a\.get\("settings"\)\?\.hideProjects[\s\S]{1,400}?` +
+		`(?P<s236tail>\)\)\)\};[\s\S]+?var a=` + named("s236useApp") + `\(\),(?:b=` + n + `\(\),c=b\|\||b=)!!a\.get\("settings"\)\?\.hideProjects[\s\S]{1,400}?` +
 		`(?:\{(?:settingsFeature:` + n + `,)?projectManagementFeature:` + n + `\}=(?P<s236pmContext>\(0,` + n + `\.useContext\)\(` + n + `\))|` + n +
 		`=(?P<s236pmHook>` + n + `\(\)),\{sharedNavItems:)[\s\S]{1,400}?,` + n + `=` + named("s236useProjects") + `\(` + n + `\??\.projectsStateProvider\))`
 }()
