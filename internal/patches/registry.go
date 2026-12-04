@@ -88,7 +88,10 @@ var (
 
 	mobileNewConvoHeaderRe = regexp.MustCompile(`([a-zA-Z0-9_$]+)=\(\)=>([a-zA-Z0-9_$]+)\(\{select:a=>a\.location\.pathname==="\/"\}\)`)
 
-	mobileBackClearsSectionRe = regexp.MustCompile(`(?:((?:function [a-zA-Z0-9_$]+\(\)|[a-zA-Z0-9_$]+\.memo\(function\(\))\{var a=[a-zA-Z0-9_$]+\(\),b=[a-zA-Z0-9_$]+\(|function [a-zA-Z0-9_$]+\(\{cascadeId:a\}\)\{var b=[a-zA-Z0-9_$]+\(\),c=[a-zA-Z0-9_$]+\()(\),[cd]=[a-zA-Z0-9_$]+\(\),[\s\S]{1,1000}?[\s\S]{0,1000}?[\s\S]{0,800}?))?` +
+	mobileBackClearsSectionRe = regexp.MustCompile(`(?:((?:function [a-zA-Z0-9_$]+\(\)|[a-zA-Z0-9_$]+\.memo\(function\(\))\{var a=[a-zA-Z0-9_$]+\(\),b=[a-zA-Z0-9_$]+\(|function [a-zA-Z0-9_$]+\(\{cascadeId:a\}\)\{var b=[a-zA-Z0-9_$]+\(\),c=[a-zA-Z0-9_$]+\()(\),(?:c=[a-zA-Z0-9_$]+\(\),[\s\S]{1,800}?[\s\S]{0,600}?|` +
+		// 2.38's titlebar is longer, and its gap is taken only after its own third hook, so the older head's many false
+		// starts keep the shorter one.
+		`d=[a-zA-Z0-9_$]+\(\),[\s\S]{1,1000}?[\s\S]{0,1000}?[\s\S]{0,400}?)))?` +
 		`(?:([a-zA-Z0-9_$]+\.createElement\([a-zA-Z0-9_$]+,\{iconName:"arrow_back",onClick:\(\)=>)\{?([a-zA-Z0-9_$]+)\(\)\}?(,"aria-label":"Back to home",dataTestId:"mobile-back-to-home"(?:,size:"[^"]+")?\}\))|` +
 		mobileBackCustomPattern + `)`)
 	// Since 2.34 the row's icon comes first, its variant and whether it is selected depend on the layout, and it has a
@@ -143,7 +146,7 @@ var (
 
 	fileUploadLargeFileStreamingRe = regexp.MustCompile(`var [a-zA-Z0-9_$]+=\([a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+=5(?:,[a-zA-Z0-9_$]+)?\)=>\{[\s\S]{1,450}?if\([a-zA-Z0-9_$]+>=[a-zA-Z0-9_$]+\)[a-zA-Z0-9_$]+\?\.\("Maximum number of attachments reached"\);(?:else if\([a-zA-Z0-9_$]+\.includes\([a-zA-Z0-9_$]+\.type\.toLowerCase\(\)\)\)|else\{var [a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\.name,[a-zA-Z0-9_$]+\.type\);if\([a-zA-Z0-9_$]+\)\{?(?:if\(![a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+\)\))?)if\(([a-zA-Z0-9_$]+)\.size>10485760\)[a-zA-Z0-9_$]+\?\.\("PDF file size exceeds 10MB limit"\)[\s\S]{1,600}?Error\("Document file size exceeds 10MB limit"\)\);[\s\S]{1,600}?Error\("Zip file size exceeds 20MB limit"\)\);[\s\S]{1,600}?Error\("Text file size exceeds 1MB limit"\)\);[\s\S]{1,1000}?[\s\S]{0,400}?Error\("Audio file size exceeds 20MB limit"\)\);(?:[\s\S]{1,1000}?[\s\S]{0,400}?Error\("File size exceeds 20MB limit"\)\);(?:[\s\S]{1,900}?if\([a-zA-Z0-9_$]+\.length!==0\)\{(?:(?:[a-zA-Z0-9_$]+\?\.\(null\);)?var [a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+-[a-zA-Z0-9_$]+;)?)?)?|if\(([a-zA-Z0-9_$]+)\)if\(([a-zA-Z0-9_$]+)\.size>1048576\)(?:console\.error\("Text file size exceeds 1MB limit"\);|[a-zA-Z0-9_$]+\?\.\("Text file size exceeds 1MB limit"\),[\r\n\s]*[a-zA-Z0-9_$]+\((?:[a-zA-Z0-9_$]+\.VALIDATION_CHECK_FAILED|"validation_check_failed"),[\r\n\s]*Error\("Text file size exceeds 1MB limit"\)\);)` +
 		// 2.38 checks the number of attachments where a batch comes in, not for each file: groups 4 to 10 are that form's.
-		`|(var [a-zA-Z0-9_$]+=\([a-zA-Z0-9_$]+,([a-zA-Z0-9_$]+),[a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+,([a-zA-Z0-9_$]+)=5,[a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+\)=>\{)([\s\S]{1,500}?=\(0,[a-zA-Z0-9_$]+\.useCallback\)\(async ([a-zA-Z0-9_$]+)=>\{var [a-zA-Z0-9_$]+=e,[a-zA-Z0-9_$]+=e;try\{)(let [a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+\?[a-zA-Z0-9_$]+:\[\],[a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\.name,[a-zA-Z0-9_$]+\.type\);if\([a-zA-Z0-9_$]+\)\{if\(![a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+\)\)if\([a-zA-Z0-9_$]+\.size>10485760\)[a-zA-Z0-9_$]+\?\.\("PDF file size exceeds 10MB limit"\)[\s\S]{1,600}?Error\("Document file size exceeds 10MB limit"\)\);[\s\S]{1,600}?Error\("Zip file size exceeds 20MB limit"\)\);[\s\S]{1,600}?Error\("Text file size exceeds 1MB limit"\)\);[\s\S]{1,1000}?[\s\S]{0,400}?Error\("Audio file size exceeds 20MB limit"\)\);[\s\S]{1,1000}?[\s\S]{0,400}?Error\("File size exceeds 20MB limit"\)\);[\s\S]{1,900}?)if\(([a-zA-Z0-9_$]+)\.length!==0\)\{`)
+		`|(var [a-zA-Z0-9_$]+=\([a-zA-Z0-9_$]+,([a-zA-Z0-9_$]+),[a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+,([a-zA-Z0-9_$]+)=5,[a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+\)=>\{)([\s\S]{1,500}?=\(0,[a-zA-Z0-9_$]+\.useCallback\)\(async ([a-zA-Z0-9_$]+)=>\{var [a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+;try\{)(let [a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+\?[a-zA-Z0-9_$]+:\[\],[a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\.name,[a-zA-Z0-9_$]+\.type\);if\([a-zA-Z0-9_$]+\)\{if\(![a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+\)\)if\([a-zA-Z0-9_$]+\.size>10485760\)[a-zA-Z0-9_$]+\?\.\("PDF file size exceeds 10MB limit"\)[\s\S]{1,600}?Error\("Document file size exceeds 10MB limit"\)\);[\s\S]{1,600}?Error\("Zip file size exceeds 20MB limit"\)\);[\s\S]{1,600}?Error\("Text file size exceeds 1MB limit"\)\);[\s\S]{1,1000}?[\s\S]{0,400}?Error\("Audio file size exceeds 20MB limit"\)\);[\s\S]{1,1000}?[\s\S]{0,400}?Error\("File size exceeds 20MB limit"\)\);[\s\S]{1,900}?)if\(([a-zA-Z0-9_$]+)\.length!==0\)\{`)
 	fileUploadIcbHeaderRe                 = regexp.MustCompile(`(var [a-zA-Z0-9_$]+=\([a-zA-Z0-9_$]+,([a-zA-Z0-9_$]+),[a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+,([a-zA-Z0-9_$]+)=5(?:,[a-zA-Z0-9_$]+)?\)=>\{)([\s\S]{1,350}?async ([a-zA-Z0-9_$]+)=>\{[\s\S]{1,150}?)if\(([a-zA-Z0-9_$]+)>=([a-zA-Z0-9_$]+)\)([a-zA-Z0-9_$]+\?\.\("Maximum number of attachments reached"\));`)
 	fileUploadVideoBranchRe               = regexp.MustCompile(`else if\(([a-zA-Z0-9_$]+)\.includes\(([a-zA-Z0-9_$]+)\.type\.toLowerCase\(\)\)\)(?:(\{if\(![a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+\.type\.toLowerCase\(\)\)\))try\{|try\{)`)
 	fileUploadSizeLimitBranchRe           = regexp.MustCompile(`if\(([a-zA-Z0-9_$]+)\.size>(10485760|20971520|1048576)\)[a-zA-Z0-9_$]+\?\.\("(?:(?:PDF|Document|Zip|Text|Audio) file|File) size exceeds \d+MB limit"\),[\r\n\s]*[a-zA-Z0-9_$]+\((?:[a-zA-Z0-9_$]+\.VALIDATION_CHECK_FAILED|"validation_check_failed"),[\r\n\s]*Error\("(?:(?:PDF|Document|Zip|Text|Audio) file|File) size exceeds \d+MB limit"\)\);`)
@@ -217,8 +220,7 @@ var (
 	// before it sets the frame's src.
 	sidecarIframeSandboxRe = regexp.MustCompile(
 		`(let\s+([a-zA-Z0-9_$]+)\s*=\s*document\.createElement\("iframe"\)\s*;)` +
-			`(\s*[a-zA-Z0-9_$]+\.setAttribute\(\s*"allow"\s*,\s*"clipboard-read;)` + `|` +
-			sidecarIframe238Pattern,
+			`(\s*[a-zA-Z0-9_$]+\.setAttribute\(\s*"allow"\s*,\s*"clipboard-read;)`,
 	)
 	sidecarModalEndpointRe = regexp.MustCompile(
 		`([a-zA-Z0-9_$]+\s*=\s*)` +
@@ -945,7 +947,9 @@ func All() []Patch {
 			Kind:    Regexp,
 			Enabled: mobile,
 			FindRe:  mobileConversationRowActionsRe,
-			Replace: `className:${1}("${2}(${3}||${4}||Boolean(window.innerWidth<=768||(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)))?"opacity-100":"${5}")`,
+			// Since 2.38 an offline row's actions stay hidden.
+			ReplaceMatch: renderConversationRowActions,
+			Replace:      mobileConversationRowActionsReplace,
 		},
 		{
 			ID:      "mobile-titlebar-delete-hook",
@@ -1659,17 +1663,17 @@ func All() []Patch {
 			Replace:      `${1}(window.__agyResolveSidecarUrl?window.__agyResolveSidecarUrl(${2}):${2})${3}(window.__agyResolveSidecarUrl?window.__agyResolveSidecarUrl(${4}):${4})`,
 		},
 		{
-			ID:           "sidecar-iframe-sandbox",
-			Desc:         "Sandbox the sidecar panel's iframe, so a page the proxy did not give a sandbox CSP still has an opaque origin",
-			Target:       MainJS,
-			Kind:         Regexp,
-			Optional:     true,
-			Precondition: func(b []byte) bool { return bytes.Contains(b, []byte(`dataset.testid="sidecar-iframe"`)) },
-			FindRe:       sidecarIframeSandboxRe,
-			Replace:      `${1}${2}.setAttribute("sandbox",` + strconv.Quote(SidecarFrameSandbox) + `);${3}`,
-			// See sidecar_238.go for the 2.38 form.
-			Accept:       func(g [][]byte) bool { return g[4] == nil || sameNames(g, sidecarIframe238Names) },
-			ReplaceMatch: func(g [][]byte, _ Options) string { return renderSidecarIframe(g) },
+			ID:       "sidecar-iframe-sandbox",
+			Desc:     "Sandbox the sidecar panel's iframe, so a page the proxy did not give a sandbox CSP still has an opaque origin",
+			Target:   MainJS,
+			Kind:     Regexp,
+			Optional: true,
+			// See sidecar_238.go for why 2.38 is left with Google's sandbox.
+			Precondition: func(b []byte) bool {
+				return bytes.Contains(b, []byte(`dataset.testid="sidecar-iframe"`)) && !sidecarFrameSandboxedByGoogle(b)
+			},
+			FindRe:  sidecarIframeSandboxRe,
+			Replace: `${1}${2}.setAttribute("sandbox",` + strconv.Quote(SidecarFrameSandbox) + `);${3}`,
 		},
 		{
 			ID:           "sidecar-artifact-comment-origin",

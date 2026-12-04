@@ -37,7 +37,7 @@ var mobileSettingsProjects236 = func() string {
 		`\.exiting\.includes\(` + named("s236currentExiting") + `\),onExited:\(\)=>\{` + n + `\.onExited\(` + named("s236currentExited") + `\)\},header:` + n + `\.createElement\(` + n + `,\{onBack:` +
 		named("s236backUsed") + `\}\)\},` + n + `\.createElement\(` + n + `\.Provider,\{value:!0\},)` +
 		`(?P<s236content>` + n + `\?` + n + `\.createElement\(` + n + `,null\):` + n + `\(` + named("s236currentDrawn") + `,\s*` + n + `===1\))` +
-		`(?P<s236tail>\)\)\)\};[\s\S]+?var a=` + named("s236useApp") + `\(\),(?:b=` + n + `\(\),c=b\|\||b=)!!a\.get\("settings"\)\?\.hideProjects[\s\S]{1,400}?` +
+		`(?P<s236tail>\)\)\)\};[\s\S]+?var a=` + named("s236useApp") + `\(\),(?:b=` + named("s236policy") + `\(\),c=b\|\||b=)!!a\.get\("settings"\)\?\.hideProjects[\s\S]{1,400}?` +
 		`(?:\{(?:settingsFeature:` + n + `,)?projectManagementFeature:` + n + `\}=(?P<s236pmContext>\(0,` + n + `\.useContext\)\(` + n + `\))|` + n +
 		`=(?P<s236pmHook>` + n + `\(\)),\{sharedNavItems:)[\s\S]{1,400}?,` + n + `=` + named("s236useProjects") + `\(` + n + `\??\.projectsStateProvider\))`
 }()
@@ -48,6 +48,8 @@ type settingsProjectsParts struct {
 	dispatch, current, stack, react   string
 	navigate, header, item            string
 	useApp, pmInit, useProjects       string
+	// policy is the hook the desktop settings also hide projects by since 2.38, or empty.
+	policy string
 	// back is the back button's handler, h.pop up to 2.35 and a function of the view's own since, which the patch
 	// first offers to the project settings.
 	back string
@@ -57,7 +59,11 @@ type settingsProjectsParts struct {
 // project settings in the second panel.
 func renderSettingsProjects(p settingsProjectsParts) string {
 	d, c, stk, react := p.dispatch, p.current, p.stack, p.react
-	return p.head + p.pmInit + `,_hp=!!` + p.useApp + `().get("settings")?.hideProjects,_ps=` + p.useProjects + `(_pm?.projectsStateProvider),_pl=(_ps||[]).filter(_x=>_x?.project&&!_x.project.isWorkspaceOnly&&!_x.project.archived),_init=(0,` + react + `.useRef)(!1);window.__agyProjectSettingsHost=!!` + c + `?.startsWith("project:");if(!window.__agyProjectSettingsHost)window.__agyProjectSettingsBack=null;(0,` + react + `.useEffect)(()=>()=>{window.__agyProjectSettingsHost=!1;window.__agyProjectSettingsBack=null},[]);(0,` + react + `.useEffect)(()=>{if(_init.current)return;_init.current=!0;try{var _u=new URLSearchParams(window.location.search),_cl=s=>s?s.replace(/^"|"$/g,""):"",_pid=_cl(_u.get("settingsProjectId")),_scr=_cl(_u.get("settingsScreen"));if(_pid){` + d + `({type:"settingsScreen/setContextProjectId",payload:_pid});` + d + `({type:"settingsScreen/navigateToProjectScreen",payload:{projectId:_pid}});if(_scr)` + d + `(` + p.navigate + `(_scr));` + stk + `.push("project:"+_pid)}else if(_scr&&_scr!=="General"){` + d + `(` + p.navigate + `(_scr));` + stk + `.push(_scr)}}catch(_e){}},[]);` + p.list + `,!_hp&&_pm&&_pl.length>0&&` + react + `.createElement(` + react + `.Fragment,null,` + react + `.createElement(` + p.header + `,{text:"Projects"}),_pl.map(_p=>` + react + `.createElement(` + p.item + `,{key:_p.project.id,text:_p.project.name||"Project",label:_p.project.name||"Project",onClick:()=>{` + d + `({type:"settingsScreen/setContextProjectId",payload:_p.project.id});` + d + `({type:"settingsScreen/navigateToProjectScreen",payload:{projectId:_p.project.id}});` + stk + `.push("project:"+_p.project.id)}}))),_pm&&` + react + `.createElement(` + react + `.Fragment,null,` + react + `.createElement(` + p.header + `,{text:"Not in Project"}),` + react + `.createElement(` + p.item + `,{key:"outside-of-project",text:"Conversations",label:"Conversations",onClick:()=>{` + d + `({type:"settingsScreen/setContextProjectId",payload:"outside-of-project"});` + d + `({type:"settingsScreen/navigateToProjectScreen",payload:{projectId:"outside-of-project"}});` + stk + `.push("project:outside-of-project")}}))` +
+	hidden := `!!` + p.useApp + `().get("settings")?.hideProjects`
+	if p.policy != "" {
+		hidden = `!!(` + p.policy + `()||` + p.useApp + `().get("settings")?.hideProjects)`
+	}
+	return p.head + p.pmInit + `,_hp=` + hidden + `,_ps=` + p.useProjects + `(_pm?.projectsStateProvider),_pl=(_ps||[]).filter(_x=>_x?.project&&!_x.project.isWorkspaceOnly&&!_x.project.archived),_init=(0,` + react + `.useRef)(!1);window.__agyProjectSettingsHost=!!` + c + `?.startsWith("project:");if(!window.__agyProjectSettingsHost)window.__agyProjectSettingsBack=null;(0,` + react + `.useEffect)(()=>()=>{window.__agyProjectSettingsHost=!1;window.__agyProjectSettingsBack=null},[]);(0,` + react + `.useEffect)(()=>{if(_init.current)return;_init.current=!0;try{var _u=new URLSearchParams(window.location.search),_cl=s=>s?s.replace(/^"|"$/g,""):"",_pid=_cl(_u.get("settingsProjectId")),_scr=_cl(_u.get("settingsScreen"));if(_pid){` + d + `({type:"settingsScreen/setContextProjectId",payload:_pid});` + d + `({type:"settingsScreen/navigateToProjectScreen",payload:{projectId:_pid}});if(_scr)` + d + `(` + p.navigate + `(_scr));` + stk + `.push("project:"+_pid)}else if(_scr&&_scr!=="General"){` + d + `(` + p.navigate + `(_scr));` + stk + `.push(_scr)}}catch(_e){}},[]);` + p.list + `,!_hp&&_pm&&_pl.length>0&&` + react + `.createElement(` + react + `.Fragment,null,` + react + `.createElement(` + p.header + `,{text:"Projects"}),_pl.map(_p=>` + react + `.createElement(` + p.item + `,{key:_p.project.id,text:_p.project.name||"Project",label:_p.project.name||"Project",onClick:()=>{` + d + `({type:"settingsScreen/setContextProjectId",payload:_p.project.id});` + d + `({type:"settingsScreen/navigateToProjectScreen",payload:{projectId:_p.project.id}});` + stk + `.push("project:"+_p.project.id)}}))),_pm&&` + react + `.createElement(` + react + `.Fragment,null,` + react + `.createElement(` + p.header + `,{text:"Not in Project"}),` + react + `.createElement(` + p.item + `,{key:"outside-of-project",text:"Conversations",label:"Conversations",onClick:()=>{` + d + `({type:"settingsScreen/setContextProjectId",payload:"outside-of-project"});` + d + `({type:"settingsScreen/navigateToProjectScreen",payload:{projectId:"outside-of-project"}});` + stk + `.push("project:outside-of-project")}}))` +
 		strings.Replace(p.second, `{onBack:`+p.back+`}`, `{onBack:()=>{if(`+c+`?.startsWith("project:")&&window.__agyProjectSettingsBack?.())return;`+p.back+`()}}`, 1) +
 		c + `?.startsWith("project:")&&window.__agyProjectSettings?` + react + `.createElement(window.__agyProjectSettings,null):` + p.content + p.tail
 }
@@ -97,7 +103,7 @@ func mobileSettingsProjects236Replace(groups [][]byte) string {
 		head: "var " + g("s236head"), list: g("s236list"), second: g("s236second"), content: g("s236content"), tail: g("s236tail"),
 		dispatch: g("s236dispatch"), current: g("s236current"), stack: g("s236stack"), react: g("s236react"),
 		navigate: g("s236navigate"), header: g("s236header"), item: g("s236item"),
-		useApp: g("s236useApp"), pmInit: pmInit, useProjects: g("s236useProjects"), back: g("s236back"),
+		useApp: g("s236useApp"), pmInit: pmInit, useProjects: g("s236useProjects"), back: g("s236back"), policy: g("s236policy"),
 	})
 }
 

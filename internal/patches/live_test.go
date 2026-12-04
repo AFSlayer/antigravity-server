@@ -220,7 +220,7 @@ func TestAnchorsMatchLiveBundle(t *testing.T) {
 	if bytes.Contains(mainJS, []byte(`"add-artifact-comment"`)) && !regexpMatch(sidecarCommentOriginRe, mainJS) {
 		t.Error("sidecar-artifact-comment-origin: the sidecar panel's comment handler exists in bundle but patch regexp did not match")
 	}
-	if bytes.Contains(mainJS, []byte(`dataset.testid="sidecar-iframe"`)) && !regexpMatch(sidecarIframeSandboxRe, mainJS) {
+	if bytes.Contains(mainJS, []byte(`dataset.testid="sidecar-iframe"`)) && !sidecarFrameSandboxedByGoogle(mainJS) && !regexpMatch(sidecarIframeSandboxRe, mainJS) {
 		t.Error("sidecar-iframe-sandbox: the sidecar panel's iframe exists in bundle but patch regexp did not match")
 	}
 	// These run when the registry's precondition holds or the feature shows

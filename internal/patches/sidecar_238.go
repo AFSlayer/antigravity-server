@@ -1,31 +1,28 @@
 package patches
 
-import "strconv"
+import "regexp"
 
-// Since 2.38 the sidecar panel sets its iframe's allow list and referrer policy in a function of its own, after it has
-// given the frame its URL, and still gives it no sandbox. sidecar-iframe-sandbox puts the sandbox after that call,
-// before the frame is added to the page. The pattern is the second branch of sidecarIframeSandboxRe, after its groups 1
-// to 3: group 4 is the creation up to that call.
-var sidecarIframe238Pattern, sidecarIframe238Names = func() (string, map[string][]int) {
-	b := shapeBuilder{groups: 3}
-	b.open()
-	b.code(`let «frame»=document.createElement("iframe");try{«setURL»(«frame»,2,«url»)}catch(«err»){«fail»(«err»);return}«allow»(«frame»,{untrusted:«untrusted»});`)
-	b.close()
-	return b.String(), b.names
-}()
+// The sidecar panel gives its iframe its URL with a function of Google's that also sets a sandbox, one that lets the
+// frame keep its own origin. sidecar-iframe-sandbox puts in a sandbox without it, but up to 2.37 it does so before
+// that function, which replaces it, so the frames have always had Google's sandbox. Their pages have an opaque origin
+// all the same: the proxy serves each with a sandbox policy of its own, without allow-same-origin. The patch's sandbox
+// is for a page the proxy did not give one.
+//
+// 2.38 sets the URL first, and the patch's sandbox would hold for the first time, allowing what Google's does not and
+// the proxy's policy does, such as dialogs and downloads. 2.38 is left as the frames have always run:
+// sidecar-iframe-sandbox steps aside where the frame is given Google's sandbox with its URL.
+var sidecarFrameSandboxedByGoogleRe = regexp.MustCompile(`document\.createElement\("iframe"\)\s*;\s*try\s*\{\s*[a-zA-Z0-9_$]+\(\s*[a-zA-Z0-9_$]+\s*,\s*2\s*,`)
 
-func renderSidecarIframe(g [][]byte) string {
-	sandbox := `.setAttribute("sandbox",` + strconv.Quote(SidecarFrameSandbox) + `);`
-	if g[4] != nil {
-		return string(g[4]) + string(g[sidecarIframe238Names["frame"][0]]) + sandbox
-	}
-	return string(g[1]) + string(g[2]) + sandbox + string(g[3])
+// sidecarFrameSandboxedByGoogle says whether the bundle gives the sidecar's frame its URL, and Google's sandbox with
+// it, as soon as it is created.
+func sidecarFrameSandboxedByGoogle(b []byte) bool {
+	return regexpMatch(sidecarFrameSandboxedByGoogleRe, b)
 }
 
 // Since 2.38 the panel takes an add-artifact-comment message when it comes from the frame and its origin is the one
-// the frame was given, which a sandboxed frame's opaque origin never is. sidecar-artifact-comment-origin takes the
-// opaque origin instead when the message carries the gateway token of the frame's URL, as before. The pattern is the
-// second branch of sidecarCommentOriginRe, after its groups 1 to 7.
+// the frame was given, which the opaque origin the proxy's policy gives the page never is. sidecar-artifact-comment-origin
+// takes the opaque origin instead when the message carries the gateway token of the frame's URL, as before. The
+// pattern is the second branch of sidecarCommentOriginRe, after its groups 1 to 7.
 var sidecarComment238Pattern, sidecarComment238Names = func() (string, map[string][]int) {
 	b := shapeBuilder{groups: 7}
 	b.code(`«frame»?.contentWindow!=null&&«event».source===«frame».contentWindow&&(«frame»=«origin»(«frame»))&&«event».origin===«frame»&&«event».data?.type==="add-artifact-comment"`)
