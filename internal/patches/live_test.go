@@ -43,8 +43,8 @@ var promptWrapperRe = regexp.MustCompile(`relative w-full px-4 pb-[24](?:",\s*"|
 
 // homePromptWrapperRe matches the classes of the element around the home screen's prompt: one string up to 2.33, and
 // since 2.34 a template that has smaller padding while the keyboard is up, where there is no home indicator to keep
-// clear of.
-var homePromptWrapperRe = regexp.MustCompile(`"shrink-0 p-2"|` + "`shrink-0 \\$\\{[a-zA-Z0-9_$]+\\?\"px-2 py-1\":\"p-2\"\\}`")
+// clear of. 2.39 breaks the line inside the template's condition.
+var homePromptWrapperRe = regexp.MustCompile(`"shrink-0 p-2"|` + "`shrink-0 \\$\\{[a-zA-Z0-9_$]+\\?\\s*\"px-2 py-1\":\"p-2\"\\}`")
 
 // rowSizedInCqhRe matches the inline height scroll-input-tracker recognizes tall rows by. Since 2.30 the bundle builds
 // it in a helper that the rows' minHeight calls.
