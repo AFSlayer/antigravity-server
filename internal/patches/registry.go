@@ -1707,7 +1707,7 @@ func All() []Patch {
 			Precondition: func(b []byte) bool { return bytes.Contains(b, []byte(`"add-artifact-comment"`)) },
 			FindRe:       sidecarCommentOriginRe,
 			Replace:      `${1}${3}=${4}===${5}||${4}==="null"&&!!window.__agySidecarMessageOK&&window.__agySidecarMessageOK(${2}.src,${7}.data)${6}`,
-			// See sidecar_238.go for the 2.38 form.
+			// See sidecar_238.go for the 2.38 and 2.39 forms.
 			Accept: func(g [][]byte) bool {
 				if g[sidecarComment239Names["frame"][0]] != nil {
 					return sameNames(g, sidecarComment239Names)

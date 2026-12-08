@@ -4,8 +4,10 @@ package patches
 // is hidden unless it is selected, and draws the empty view only when there is none. The selected tab is drawn while
 // the panel is closed, as before, so side-panel-closed-file-viewer wraps the tabs in window.__agyPaneTab, which draws
 // a file or artifact only once the panel has opened. Every tab is wrapped, so that a kept tab is not drawn again when
-// it is selected, and a tab that is not selected is handed to the helper as open: it is hidden anyway, and the helper
-// takes the selected tab out of the address when the panel closes, which only the selected tab may do.
+// it is selected, and a tab that is not selected is handed to the helper as open, since the helper takes its tab out of
+// the address when the panel closes, which only the selected tab may do. A kept file tab that is not selected is
+// therefore drawn while the panel is closed, and one selected while the panel is closed leaves the address as a tab
+// that has just been closed would. In 2.39 only a custom view keeps tabs mounted, and a conversation's panel has none.
 //
 // While the helper holds a file back, it draws the empty view closed instead, as in 2.38. The tab's view and the empty
 // view both keep the hook that follows the address's tab into the panel, and the empty view draws nothing while the

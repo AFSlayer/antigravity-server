@@ -39,7 +39,7 @@ func TestAntigravity239PatchShapes(t *testing.T) {
 		{"sidecar-artifact-comment-origin", v239SidecarNote, []string{`r.source===t.contentWindow){var v=r.origin==="null"&&!!window.__agySidecarMessageOK&&window.__agySidecarMessageOK(t.src,r.data)?"null":med(t);if(v&&r.origin===v){var u=r.data?.type;v=u==="replace-artifact-comment"`}},
 		// A unified browser sits between the pane's gate and the remote conversation's.
 		{"loopback-preview-feature-gate", v239BrowserPane, []string{`browserAuxPane:{feature:!1,applyAll:[{runtimeGating:{host:[Gj.Web.Desktop,Gj.Web.Mobile]},feature:unc}`}},
-		// Kept tabs are drawn in hidden divs, and only the selected one is wrapped.
+		// Kept tabs are drawn in hidden divs, and every tab is wrapped; only the selected one is told the panel is closed.
 		{"side-panel-closed-file-viewer", v239PanelBody, []string{`(window.__agyPaneTab?F.createElement(window.__agyPaneTab,{R:F,treeId:a,tab:bb.tab,open:!bb.isSelected||ha,idle:F.createElement(Xae,{panelScope:a,isPaneOpen:!1})},F.createElement(vae,{panelScope:a,tabId:bb.id,tab:bb.tab,isActive:bb.isSelected})):F.createElement(vae,{panelScope:a,tabId:bb.id,tab:bb.tab,isActive:bb.isSelected}))`}},
 	} {
 		got, status := applyWithStatus(t, c.id, c.src, opts)
