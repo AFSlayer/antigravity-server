@@ -115,3 +115,15 @@ func mobileHomeRowsReadTheirName(g [][]byte) bool {
 	}
 	return regexp.MustCompile(`;\s*return\s+` + regexp.QuoteMeta(string(g[3])) + `\s*\?`).Match(g[4])
 }
+
+// mobileHomeRowsInVarList says whether a match of mobileHomeNewConvoRowRe whose condition follows a comma, as since
+// 2.39, is in a var list, which the flag the patch adds can join. The statement the comma is in starts after the last
+// semicolon before it.
+func mobileHomeRowsInVarList(g [][]byte) bool {
+	head := bytes.TrimRight(g[1], " \t\r\n")
+	if !bytes.HasSuffix(head, []byte(",")) {
+		return true
+	}
+	statement := bytes.TrimLeft(head[bytes.LastIndexByte(head, ';')+1:], " \t\r\n")
+	return bytes.HasPrefix(statement, []byte("var ")) || bytes.HasPrefix(statement, []byte("let ")) || bytes.HasPrefix(statement, []byte("const "))
+}

@@ -295,7 +295,7 @@ func submatches(body []byte, loc []int) [][]byte {
 // appended to the /main.js URL so the bundle URL changes the moment the patches
 // or version change. It does not cover language server updates; the proxy's
 // ETag revalidation is what keeps browsers from running a stale bundle.
-const patchSetRevision = "2026-12-04-r19"
+const patchSetRevision = "2026-12-08-r20"
 
 func CacheKey(version string, opts Options) string {
 	h := sha256.New()

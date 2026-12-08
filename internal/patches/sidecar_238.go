@@ -29,7 +29,27 @@ var sidecarComment238Pattern, sidecarComment238Names = func() (string, map[strin
 	return b.String(), b.names
 }()
 
+// Since 2.39 the panel checks the frame and the origin in two ifs, and also takes a replace-artifact-comment message
+// after the same check. The origin is worked out into a name of its own, which the patch gives the opaque origin as
+// before. The proxy's script puts the gateway token on add-artifact-comment messages only, so a replaced comment is
+// still turned down from a sidecar page, as it was when 2.39 came. The pattern is the third branch of
+// sidecarCommentOriginRe, after the second's groups.
+// The new message's name ends the match, written as it is, which the search looks for first.
+var sidecarComment239Pattern, sidecarComment239Names, sidecarComment239Tail = func() (string, map[string][]int, int) {
+	b := shapeBuilder{groups: 7 + regexp.MustCompile(sidecarComment238Pattern).NumSubexp()}
+	b.code(`«frame»?.contentWindow!=null&&«event».source===«frame».contentWindow){var «origin»=«originOf»(«frame»);if(«origin»&&«event».origin===«origin»){var «type»=«event».data?.type;`)
+	tail := b.open()
+	b.raw(`\s*[a-zA-Z0-9_$]+\s*=\s*[a-zA-Z0-9_$]+\s*===\s*"replace-artifact-comment"`)
+	b.close()
+	return b.String(), b.names, tail
+}()
+
 func renderSidecarComment(g [][]byte) string {
+	if first := sidecarComment239Names["frame"][0]; g[first] != nil {
+		name := func(role string) string { return string(g[sidecarComment239Names[role][0]]) }
+		frame, event, origin := name("frame"), name("event"), name("origin")
+		return frame + `?.contentWindow!=null&&` + event + `.source===` + frame + `.contentWindow){var ` + origin + `=` + event + `.origin==="null"&&!!window.__agySidecarMessageOK&&window.__agySidecarMessageOK(` + frame + `.src,` + event + `.data)?"null":` + name("originOf") + `(` + frame + `);if(` + origin + `&&` + event + `.origin===` + origin + `){var ` + name("type") + `=` + event + `.data?.type;` + string(g[sidecarComment239Tail])
+	}
 	if first := sidecarComment238Names["frame"][0]; g[first] != nil {
 		frame, event, origin := string(g[first]), string(g[sidecarComment238Names["event"][0]]), string(g[sidecarComment238Names["origin"][0]])
 		return frame + `?.contentWindow!=null&&` + event + `.source===` + frame + `.contentWindow&&(` + frame + `=` + event + `.origin==="null"&&!!window.__agySidecarMessageOK&&window.__agySidecarMessageOK(` + frame + `.src,` + event + `.data)?"null":` + origin + `(` + frame + `))&&` + event + `.origin===` + frame + `&&` + event + `.data?.type==="add-artifact-comment"`
