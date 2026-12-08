@@ -5,8 +5,12 @@ package patches
 // the panel is closed, as before, so side-panel-closed-file-viewer wraps the tabs in window.__agyPaneTab, which draws
 // a file or artifact only once the panel has opened. Every tab is wrapped, so that a kept tab is not drawn again when
 // it is selected, and a tab that is not selected is handed to the helper as open: it is hidden anyway, and the helper
-// takes the selected tab out of the address when the panel closes, which only the selected tab may do. The empty
-// view is left as it is. The pattern is the second branch of sidePanelBodyRe, after its groups 1 to 9.
+// takes the selected tab out of the address when the panel closes, which only the selected tab may do.
+//
+// While the helper holds a file back, it draws the empty view closed instead, as in 2.38. The tab's view and the empty
+// view both keep the hook that follows the address's tab into the panel, and the empty view draws nothing while the
+// panel is closed, so the hook stays while the file is held back. The pattern is the second branch of sidePanelBodyRe,
+// after its groups 1 to 9.
 var sidePanelBody239 = func() (s struct {
 	pattern    string
 	names      map[string][]int
@@ -14,10 +18,12 @@ var sidePanelBody239 = func() (s struct {
 }) {
 	b := shapeBuilder{groups: 9}
 	b.code(`"data-side-panel-body":!0},«tabs».map(«t»=>«React».createElement("div",{key:«t».mountKey,hidden:!«t».isSelected,className:«t».isSelected?"h-full w-full":"hidden h-full w-full"},`)
+	b.raw(`\s*`)
 	s.view = b.open()
 	b.code(`«React».createElement(«view»,{panelScope:«scope»,tabId:«t».id,tab:«t».tab,isActive:«t».isSelected})`)
 	b.close()
 	s.rest = b.open()
+	b.raw(`\s*`)
 	b.code(`)),!«selected»&&«tabs».length===0&&«React».createElement(«empty»,{panelScope:«scope»,isPaneOpen:«open»})`)
 	b.close()
 	s.pattern, s.names = b.String(), b.names
@@ -31,5 +37,6 @@ func renderSidePanelBody239(g [][]byte) string {
 	head := whole[:len(whole)-len(view)-len(rest)]
 	t, react := name("t"), name("React")
 	return head + `(window.__agyPaneTab?` + react + `.createElement(window.__agyPaneTab,{R:` + react + `,treeId:` + name("scope") +
-		`,tab:` + t + `.tab,open:!` + t + `.isSelected||` + name("open") + `,idle:null},` + view + `):` + view + `)` + rest
+		`,tab:` + t + `.tab,open:!` + t + `.isSelected||` + name("open") + `,idle:` + react + `.createElement(` + name("empty") + `,{panelScope:` + name("scope") +
+		`,isPaneOpen:!1})},` + view + `):` + view + `)` + rest
 }

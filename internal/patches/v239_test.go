@@ -40,7 +40,7 @@ func TestAntigravity239PatchShapes(t *testing.T) {
 		// A unified browser sits between the pane's gate and the remote conversation's.
 		{"loopback-preview-feature-gate", v239BrowserPane, []string{`browserAuxPane:{feature:!1,applyAll:[{runtimeGating:{host:[Gj.Web.Desktop,Gj.Web.Mobile]},feature:unc}`}},
 		// Kept tabs are drawn in hidden divs, and only the selected one is wrapped.
-		{"side-panel-closed-file-viewer", v239PanelBody, []string{`(window.__agyPaneTab?F.createElement(window.__agyPaneTab,{R:F,treeId:a,tab:bb.tab,open:!bb.isSelected||ha,idle:null},F.createElement(vae,{panelScope:a,tabId:bb.id,tab:bb.tab,isActive:bb.isSelected})):F.createElement(vae,{panelScope:a,tabId:bb.id,tab:bb.tab,isActive:bb.isSelected}))`}},
+		{"side-panel-closed-file-viewer", v239PanelBody, []string{`(window.__agyPaneTab?F.createElement(window.__agyPaneTab,{R:F,treeId:a,tab:bb.tab,open:!bb.isSelected||ha,idle:F.createElement(Xae,{panelScope:a,isPaneOpen:!1})},F.createElement(vae,{panelScope:a,tabId:bb.id,tab:bb.tab,isActive:bb.isSelected})):F.createElement(vae,{panelScope:a,tabId:bb.id,tab:bb.tab,isActive:bb.isSelected}))`}},
 	} {
 		got, status := applyWithStatus(t, c.id, c.src, opts)
 		if status != StatusApplied {
@@ -104,7 +104,8 @@ for (const helper of [undefined, function Helper() {}]) {
     assert.strictEqual(wrap.props.treeId, a);
     assert.strictEqual(wrap.props.tab, file);
     assert.strictEqual(wrap.props.open, false);
-    assert.strictEqual(wrap.props.idle, null);
+    // The empty view, closed, stands in for a file held back, so the hook that follows the address stays.
+    assert.deepStrictEqual(wrap.props.idle, { type: Xae, props: { panelScope: a, isPaneOpen: false }, children: [] });
     assert.strictEqual(wrap.children[0].type, vae);
   }
 }
@@ -120,5 +121,32 @@ func TestAntigravity239RowsOnlyInVarList(t *testing.T) {
 	}
 	if _, status := applyWithStatus(t, "mobile-home-new-conversation-row", `conciergeTestId:"mobile-home-concierge"`+other, Options{MobileUX: true}); status != StatusMissing {
 		t.Errorf("a comma outside a var list: %v, want missing", status)
+	}
+}
+
+// The 2.39 forms are taken only where their names agree, and the panel's form takes a line break where its groups meet.
+func TestAntigravity239Names(t *testing.T) {
+	for _, c := range []struct{ id, src, from, to string }{
+		// A message checked against another frame's origin.
+		{"sidecar-artifact-comment-origin", v239SidecarNote, `var v=med(t);`, `var v=med(q);`},
+		// A tab drawn with another tab's id.
+		{"side-panel-closed-file-viewer", v239PanelBody, `tabId:bb.id,tab:bb.tab`, `tabId:cb.id,tab:bb.tab`},
+	} {
+		other := strings.Replace(c.src, c.from, c.to, 1)
+		if other == c.src {
+			t.Fatalf("%s: nothing was changed", c.id)
+		}
+		if got, status := applyWithStatus(t, c.id, other, Options{MobileUX: true}); status == StatusApplied && got != other {
+			t.Errorf("%s: a form whose names do not agree was taken", c.id)
+		}
+	}
+	for _, at := range []string{`"hidden h-full w-full"},`, `isActive:bb.isSelected})`} {
+		src := strings.Replace(v239PanelBody, at, at+"\n", 1)
+		if src == v239PanelBody {
+			t.Fatalf("%q is not in the panel", at)
+		}
+		if _, status := applyWithStatus(t, "side-panel-closed-file-viewer", src, Options{MobileUX: true}); status != StatusApplied {
+			t.Errorf("a line break after %q: %v", at, status)
+		}
 	}
 }
