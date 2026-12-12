@@ -10,8 +10,9 @@ import (
 
 // The user's custom plugins (internal/customplugins): the page loads the loader, which loads the enabled plugins and
 // defines window.__agyCustomPluginsSection, and Settings > Appearance draws that section after the theme settings.
-// The Appearance screen renders its first group of settings and then the theme customizer, `a?.()`; the section goes
-// right after the customizer. Before 2.35 the first group took a filter for the Chat section.
+// The Appearance screen renders its first group of settings and then the theme customizer, `a?.()`, or since 2.40 a
+// default customizer when there is no function; the section goes right after the customizer. Before 2.35 the first
+// group took a filter for the Chat section.
 //
 // The screen's code is matched token for token, so a release that breaks its lines is still matched. The screen name
 // and the brace before it are written whole, as the minifier never breaks them, so that the search starts from their

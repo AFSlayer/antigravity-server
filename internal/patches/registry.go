@@ -1354,6 +1354,9 @@ func All() []Patch {
 			Kind:    InjectHead,
 			Replace: scrollInputTracker,
 		},
+		// Since 2.40 the scroll handler first works out whether a drop came from the layout without the user's input,
+		// about 560 characters, and leaves such a drop to a third negated name in the condition: the pattern's span may
+		// be 800 characters, and the condition may negate up to three names.
 		{
 			ID:      "autoscroll-unpin-needs-input",
 			Desc:    "Stop following the conversation only when a drop in scroll position came from user input",

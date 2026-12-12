@@ -47,7 +47,9 @@ var sidecarComment239Pattern, sidecarComment239Names, sidecarComment239Tail = fu
 // Since 2.40 the panel hands the message to a function that reads add, replace and remove messages, after the same
 // two checks. The pattern is the fourth branch of sidecarCommentOriginRe, after the third's groups. The frame's
 // window property, the paren and brace after it and the var that opens the block are written whole, so that the
-// search starts from their one place in a bundle.
+// search starts from their one place in a bundle. The proxy's script still puts the gateway token on
+// add-artifact-comment messages only, so a replaced or removed comment is turned down from a sidecar page, as a
+// replaced one was in 2.39.
 var sidecarComment240Pattern, sidecarComment240Names = func() (string, map[string][]int) {
 	b := shapeBuilder{groups: 7 + regexp.MustCompile(sidecarComment238Pattern).NumSubexp() + regexp.MustCompile(sidecarComment239Pattern).NumSubexp()}
 	b.code(`«frame»?.contentWindow!=null&&«event».source===«frame»`)
