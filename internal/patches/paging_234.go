@@ -10,7 +10,9 @@ package patches
 // 2.35 a window it waits for first clears what is shown of loads at the ends it does not grow, with the two names
 // negated; those are written as roles of their own, which pagingTrimWaitsIsKnown holds to grows and growsEnd. The waits
 // added here leave that status as it is: they ask again in a moment, and the decision clears it once it no longer
-// waits for the tracker, so what is shown of a finished load stays for that moment longer.
+// waits for the tracker, so what is shown of a finished load stays for that moment longer. Since 2.40 a run while the
+// page is hidden does not wait, with the name «hidden» negated before the check; the waits added here do not hold
+// such a run either.
 var pagingTrimWaits234 = func() (s struct {
 	pattern string
 	names   map[string][]int
@@ -18,7 +20,11 @@ var pagingTrimWaits234 = func() (s struct {
 }) {
 	b := shapeBuilder{groups: pagingTrimWaitsGroups}
 	s.upTo = b.open()
-	b.code(`var «start»=«next».startIndex,«grows»=«start»<«now».startIndex;if(«skip»(«a»,«next»,«b»))`)
+	b.code(`var «start»=«next».startIndex,«grows»=«start»<«now».startIndex;if(`)
+	b.raw(`(?:\s*`)
+	b.code(`!«hidden»&&`)
+	b.raw(`)?\s*`)
+	b.code(`«skip»(«a»,«next»,«b»))`)
 	b.raw(`(?:\s*`)
 	b.code(`«settle»(!«settleGrows»,!«settleGrowsEnd»),`)
 	b.raw(`)?\s*`)
@@ -53,9 +59,13 @@ func renderPagingTrimWaits234(g [][]byte) string {
 	name := func(role string) string { return string(g[pagingTrimWaits234.names[role][0]]) }
 	grows := "(" + name("grows") + "||" + name("growsEnd") + ")"
 	next, now, retry := name("next"), name("now"), name("retry")
+	shown := ""
+	if hidden := name("hidden"); hidden != "" {
+		shown = "!" + hidden + "&&"
+	}
 	return string(g[pagingTrimWaits234.upTo]) +
-		`else if(!` + grows + `&&` + next + `.startIndex>` + now + `.startIndex&&window.__agyDeferTrim?.())` + retry + `(250);` +
-		`else if(` + next + `.startIndex<` + now + `.startIndex&&window.__agyDeferGrow?.())` + retry + `(100);else{`
+		`else if(` + shown + `!` + grows + `&&` + next + `.startIndex>` + now + `.startIndex&&window.__agyDeferTrim?.())` + retry + `(250);` +
+		`else if(` + shown + next + `.startIndex<` + now + `.startIndex&&window.__agyDeferGrow?.())` + retry + `(100);else{`
 }
 
 // The component's update: it finds the row to keep, by the element or else by its id, and then moves the position.

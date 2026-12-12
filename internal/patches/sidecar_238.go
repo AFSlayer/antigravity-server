@@ -44,7 +44,35 @@ var sidecarComment239Pattern, sidecarComment239Names, sidecarComment239Tail = fu
 	return b.String(), b.names, tail
 }()
 
+// Since 2.40 the panel hands the message to a function that reads add, replace and remove messages, after the same
+// two checks. The pattern is the fourth branch of sidecarCommentOriginRe, after the third's groups. The frame's
+// window property, the paren and brace after it and the var that opens the block are written whole, so that the
+// search starts from their one place in a bundle.
+var sidecarComment240Pattern, sidecarComment240Names = func() (string, map[string][]int) {
+	b := shapeBuilder{groups: 7 + regexp.MustCompile(sidecarComment238Pattern).NumSubexp() + regexp.MustCompile(sidecarComment239Pattern).NumSubexp()}
+	b.code(`«frame»?.contentWindow!=null&&«event».source===«frame»`)
+	b.raw(`\.contentWindow\)\{var\s+`)
+	b.code(`«origin»=«originOf»(«frame»);if(«origin»&&«event».origin===«origin»){var «message»=«read»(«event».data);if(«message»){`)
+	return b.String(), b.names
+}()
+
+// acceptSidecarComment says whether a match of the 2.38, 2.39 or 2.40 form has each role one name.
+func acceptSidecarComment(g [][]byte) bool {
+	if g[sidecarComment240Names["frame"][0]] != nil {
+		return sameNames(g, sidecarComment240Names)
+	}
+	if g[sidecarComment239Names["frame"][0]] != nil {
+		return sameNames(g, sidecarComment239Names)
+	}
+	return g[1] != nil || sameNames(g, sidecarComment238Names)
+}
+
 func renderSidecarComment(g [][]byte) string {
+	if first := sidecarComment240Names["frame"][0]; g[first] != nil {
+		name := func(role string) string { return string(g[sidecarComment240Names[role][0]]) }
+		frame, event, origin, message := name("frame"), name("event"), name("origin"), name("message")
+		return frame + `?.contentWindow!=null&&` + event + `.source===` + frame + `.contentWindow){var ` + origin + `=` + event + `.origin==="null"&&!!window.__agySidecarMessageOK&&window.__agySidecarMessageOK(` + frame + `.src,` + event + `.data)?"null":` + name("originOf") + `(` + frame + `);if(` + origin + `&&` + event + `.origin===` + origin + `){var ` + message + `=` + name("read") + `(` + event + `.data);if(` + message + `){`
+	}
 	if first := sidecarComment239Names["frame"][0]; g[first] != nil {
 		name := func(role string) string { return string(g[sidecarComment239Names[role][0]]) }
 		frame, event, origin := name("frame"), name("event"), name("origin")

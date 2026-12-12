@@ -47,9 +47,9 @@ var (
 	mobileUserMessageActionsRe     = regexp.MustCompile(`(className:)"([^"]*?\buser-input-buttons-container\b[^"]*)"`)
 	mobileConversationRowActionsRe = regexp.MustCompile(`className:\s*([a-zA-Z0-9_$]+)\(\s*"((?:agy-row-actions )?(?:absolute top-0 bottom-0 -right-1 pl-6 flex items-center justify-end gap-0\.5 z-10"|flex items-center justify-end gap-0\.5 z-10"\s*,\s*[a-zA-Z0-9_$]+\s*\?\s*"[^"]*"\s*:\s*"absolute top-0 bottom-0 -right-1 pl-6")\s*,(?:\s*!?[a-zA-Z0-9_$]+\s*&&\s*"[^"]*"\s*,)*)\s*([a-zA-Z0-9_$]+(?:\s*\|\|\s*[a-zA-Z0-9_$]+)*)\s*\?\s*"hidden"\s*:\s*([a-zA-Z0-9_$]+(?:\s*\|\|\s*[a-zA-Z0-9_$]+)*)\s*\?\s*"opacity-100"\s*:\s*"((?:[a-z-]+:)?opacity-0 group-hover:opacity-100 [^"]+)"\s*\)`)
 
-	mobileTitlebarDeleteHookRe  = regexp.MustCompile(`\{handleArchive:([a-zA-Z0-9_$]+),handleRestore:([a-zA-Z0-9_$]+),handlePin:([a-zA-Z0-9_$]+),handleUnpin:([a-zA-Z0-9_$]+),[\r\n\s]*isArchiveSupported:([a-zA-Z0-9_$]+),[\r\n\s]*handleShare:([a-zA-Z0-9_$]+),showShareModal:([a-zA-Z0-9_$]+),[\r\n\s]*shareUrl:([a-zA-Z0-9_$]+),handleCloseShareModal:([a-zA-Z0-9_$]+),[\r\n\s]*onShare:([a-zA-Z0-9_$]+)((?:,\s*handleRename:[a-zA-Z0-9_$]+)?)\}=([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+)\?\?""\)`)
+	mobileTitlebarDeleteHookRe  = regexp.MustCompile(`\{handleArchive:([a-zA-Z0-9_$]+),[\r\n\s]*handleRestore:([a-zA-Z0-9_$]+)((?:,[\r\n\s]*handleMarkAsRead:[a-zA-Z0-9_$]+,[\r\n\s]*handleMarkAsUnread:[a-zA-Z0-9_$]+)?),[\r\n\s]*handlePin:([a-zA-Z0-9_$]+),handleUnpin:([a-zA-Z0-9_$]+),[\r\n\s]*isArchiveSupported:([a-zA-Z0-9_$]+),[\r\n\s]*handleShare:([a-zA-Z0-9_$]+),showShareModal:([a-zA-Z0-9_$]+),[\r\n\s]*shareUrl:([a-zA-Z0-9_$]+),handleCloseShareModal:([a-zA-Z0-9_$]+),[\r\n\s]*onShare:([a-zA-Z0-9_$]+)((?:,\s*handleRename:[a-zA-Z0-9_$]+)?)\}=([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+)\?\?""\)`)
 	mobileTitlebarDeleteMenuRe  = regexp.MustCompile(`([a-zA-Z0-9_$]+)\&\&\(([a-zA-Z0-9_$]+)\.push\(\{iconName:"edit",tooltip:"Rename",onClick:([a-zA-Z0-9_$]+)\}\)`)
-	mobileTitlebarDeleteModalRe = regexp.MustCompile(`([a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+\(\{cascadeId:([a-zA-Z0-9_$]+),paneId:([a-zA-Z0-9_$]+),includeRemoveFromSplit:!1\}\);[\r\n\s]*(?:(?:var\s+)?[a-zA-Z0-9_$]+=[^;{}]{1,200};[\r\n\s]*){0,4}return\s+[a-zA-Z0-9_$]+(?:\.length>0)?(?:\|\|[a-zA-Z0-9_$]+(?:\.length>0)?)+\?([a-zA-Z0-9_$]+)\.createElement\(([a-zA-Z0-9_$]+)\.Fragment,null,)`)
+	mobileTitlebarDeleteModalRe = regexp.MustCompile(`([a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+\(\{cascadeId:([a-zA-Z0-9_$]+),paneId:([a-zA-Z0-9_$]+),includeRemoveFromSplit:!1\}\);[\r\n\s]*(?:(?:var\s+)?[a-zA-Z0-9_$]+=[^;{}]{1,200};[\r\n\s]*){0,4}return\s+[a-zA-Z0-9_$]+(?:\.length>0)?(?:\|\|[a-zA-Z0-9_$]+(?:\.length>0)?)+\?([a-zA-Z0-9_$]+)\.createElement\(([a-zA-Z0-9_$]+)\.Fragment,\s*null,)`)
 	mobileDeleteModalExportRe   = regexp.MustCompile(`(?:var|const)\s+([a-zA-Z0-9_$]+)=(\(\{[^}]*isOpen:a,onClose:b,onDelete:c,showLoadingSpinner:[a-zA-Z0-9_$]+[^}]*\}\)=>)`)
 
 	mobileKebabMenuPinArchiveRe    = regexp.MustCompile(`(?:const|var)\s+([a-zA-Z0-9_$]+)=\(\{cascadeId:([a-zA-Z0-9_$]+),onDeleteClick:([a-zA-Z0-9_$]+),onRenameClick:([a-zA-Z0-9_$]+),onMarkAsReadClick:([a-zA-Z0-9_$]+),isUnread:([a-zA-Z0-9_$]+),onViewDebugClick:([a-zA-Z0-9_$]+)([^\}]*)\}\)=>([a-zA-Z0-9_$]+)\.createElement\(([a-zA-Z0-9_$]+),\{side:"bottom",align:"start",className:"min-w-\[180px\]",finalFocus:!1\},([a-zA-Z0-9_$]+)\.createElement\(([a-zA-Z0-9_$]+),\{onClick:([a-zA-Z0-9_$]+),"data-testid":"conversation-rename-menu-item"\},([a-zA-Z0-9_$]+)\.createElement\(([a-zA-Z0-9_$]+),\{name:"edit",size:16,className:"text-secondary-foreground shrink-0"\}\),([a-zA-Z0-9_$]+)\.createElement\("span",null,"Rename"\)\),`)
@@ -101,7 +101,9 @@ var (
 	mobileHomeNewConvoRowRe = regexp.MustCompile(`(\{showNewConversation:a=!0,\s*(?:compact:[a-zA-Z0-9_$]+=!1,\s*)?className:[a-zA-Z0-9_$]+,\s*conciergeTestId:([a-zA-Z0-9_$]+)(?:,\s*[a-zA-Z0-9_$]+:[a-zA-Z0-9_$]+="[a-z]+")*\}\)\{[\s\S]{1,1000}?[\s\S]{0,1000}?[;,]\s*)(?:return\s+|([a-zA-Z0-9_$]+)=)a\|\|((?:![a-zA-Z0-9_$]+\?\.hideConversationHistory\|\|)?[^?]{1,80}\?\s*[a-zA-Z0-9_$]+\.createElement\("div",\s*\{(?:ref:[a-zA-Z0-9_$]+,\s*)?className:[a-zA-Z0-9_$]+\((?:"flex flex-col gap-1\.5",\s*[a-zA-Z0-9_$]+|"flex flex-col",\s*[a-zA-Z0-9_$]+\?"gap-0\.5":(?:[a-zA-Z0-9_$]+\?"gap-1":)?"gap-1\.5",\s*[a-zA-Z0-9_$]+)\),\s*"data-testid":"sidebar-navigation-items"\},\s*)a&&(?:` +
 		`([a-zA-Z0-9_$]+\.createElement\([a-zA-Z0-9_$]+,\s*\{)variant:"secondary",\s*(icon:[a-zA-Z0-9_$]+\.createElement\([a-zA-Z0-9_$]+,\s*\{name:"add"\}\),\s*text:"New Conversation",\s*)href:([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\)),\s*("data-testid":"new-conversation-button",\s*onActivate:\(\)=>\{[^}]{1,40}\},\s*)selected:([a-zA-Z0-9_$]+),` +
 		`|([a-zA-Z0-9_$]+\.createElement\([a-zA-Z0-9_$]+,\s*\{icon:[a-zA-Z0-9_$]+\.createElement\([a-zA-Z0-9_$]+,\s*\{name:"add"\}\),\s*)variant:([^,{}]{1,40}),\s*((?:className:[^,{}]{1,40},\s*)?text:"New Conversation",\s*(?:badge:[a-zA-Z0-9_$]+\([^(){}]{0,80}\),\s*)?)href:([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\)),\s*("data-testid":"new-conversation-button",\s*onActivate:\(\)=>\{[^}]{1,40}\},\s*)selected:([^,{}]{1,40}),)`)
-	mobileNewConvoButtonRe            = regexp.MustCompile(`("New Conversation in Workspace":\s*"New Conversation in Project"[\s\S]{1,600}?[:;][\r\n\s]*)([a-zA-Z0-9_$]+)(\([a-zA-Z0-9_$]+\)\}[\s\S]{1,900}?[\s\S]{0,900}?([a-zA-Z0-9_$]+)\.createElement\([a-zA-Z0-9_$]+,\{items:)([a-zA-Z0-9_$]+(?:\.displayedFlatItems)?)(,\s*(?:variant:"sidebar",\s*)?surface:)([a-zA-Z0-9_$]+)((?:,\s*emptyMessage:[^,{}]{1,80})?(?:,\s*scrollElementRef:[a-zA-Z0-9_$]+,\s*scrollMargin:[a-zA-Z0-9_$]+)?,\s*subtitleContext:[a-zA-Z0-9_$]+,\s*onToggleCollapseSection:[a-zA-Z0-9_$]+,\s*onToggleSectionHeader:[a-zA-Z0-9_$]+,\s*onTogglePagination:[a-zA-Z0-9_$]+,\s*customHeaderRenderer:)([a-zA-Z0-9_$]+)`)
+	// Since 2.40 the label is worked out into a name before the rows are drawn, so the match starts from a pinned
+	// project row's newChatLabel and onAddClick, whose call is the same start function.
+	mobileNewConvoButtonRe            = regexp.MustCompile(`((?:"New Conversation in Workspace":\s*"New Conversation in Project"[\s\S]{1,600}?|newChatLabel:\s*[a-zA-Z0-9_$]+\s*,\s*onAddClick:\s*[a-zA-Z0-9_$]+\s*=>\s*\{\s*[a-zA-Z0-9_$]+\.stopPropagation\(\s*\))[:;][\r\n\s]*)([a-zA-Z0-9_$]+)(\([a-zA-Z0-9_$]+\)\}[\s\S]{1,900}?[\s\S]{0,900}?([a-zA-Z0-9_$]+)\.createElement\([a-zA-Z0-9_$]+,\{items:)([a-zA-Z0-9_$]+(?:\.displayedFlatItems)?)(,\s*(?:variant:"sidebar",\s*)?surface:)([a-zA-Z0-9_$]+)((?:,\s*emptyMessage:[^,{}]{1,80})?(?:,\s*scrollElementRef:[a-zA-Z0-9_$]+,\s*scrollMargin:[a-zA-Z0-9_$]+)?,\s*subtitleContext:[a-zA-Z0-9_$]+,\s*onToggleCollapseSection:[a-zA-Z0-9_$]+,\s*onToggleSectionHeader:[a-zA-Z0-9_$]+,\s*onTogglePagination:[a-zA-Z0-9_$]+,\s*customHeaderRenderer:)([a-zA-Z0-9_$]+)`)
 	suppressConversationUnavailableRe = regexp.MustCompile(`[a-zA-Z0-9_$]+\(\{tag:"trajectory-not-found",title:"Conversation unavailable",message:"The conversation could not be loaded because its data was not found\."\}\)`)
 	disableTelemetryRe                = regexp.MustCompile(`return\{telemetryEnabled:[a-zA-Z0-9_$]+(?:&&![a-zA-Z0-9_$]+)?,marketingEmailsEnabled:`)
 
@@ -158,7 +160,7 @@ var (
 	questionModalWriteInFocusRe           = regexp.MustCompile(`(?:(onClick:\(\)=>\{([a-zA-Z0-9_$]+)\|\|[\r\n\s]*\(([a-zA-Z0-9_$]+)\(!0\),([a-zA-Z0-9_$]+)\.isMultiSelect\|\|([a-zA-Z0-9_$]+)\(\)\)\})(,onChange:))|("data-testid"\s*:\s*"ask-question-writein"\s*,\s*value\s*:\s*[a-zA-Z0-9_$]+\s*,\s*(?:disabled\s*:\s*[a-zA-Z0-9_$]+\s*,\s*)?onClick\s*:\s*([a-zA-Z0-9_$]+|\(\)\s*=>\s*\{\s*[a-zA-Z0-9_$]+\(\)\s*\}))(\s*,\s*onChange\s*:)`)
 	questionModalPreventRadioFocusStealRe = regexp.MustCompile(`(if\((?:document\.hasFocus\(\)&&)?![a-zA-Z0-9_$]+\.isMultiSelect&&![a-zA-Z0-9_$]+&&[a-zA-Z0-9_$]+\.length>0)(\)\{(?:var|let|const)\s+[a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+\.current\.get\([a-zA-Z0-9_$]+\[0\]\);[a-zA-Z0-9_$]+&&[a-zA-Z0-9_$]+\.focus\(\)\})|([a-zA-Z0-9_$]+\s*\|\|\s*[a-zA-Z0-9_$]+\s*===\s*void 0\s*\|\|\s*[a-zA-Z0-9_$]+\.isMultiSelect\s*\|\|\s*!document\.hasFocus\(\)\s*\|\|\s*[a-zA-Z0-9_$]+\(\s*[a-zA-Z0-9_$]+\s*\)\s*&&\s*[a-zA-Z0-9_$]+\s*!==\s*[a-zA-Z0-9_$]+\.current)(\s*\|\|\s*[a-zA-Z0-9_$]+\.current\.get\(\s*[a-zA-Z0-9_$]+\s*\)\?\.focus\(\))`)
 	autoscrollDistanceFixRe               = regexp.MustCompile(`return\s+([a-zA-Z0-9_$]+)\?\(([a-zA-Z0-9_$]+)\.current\?[a-zA-Z0-9_$]+\.current\([a-zA-Z0-9_$]+\):[a-zA-Z0-9_$]+\.scrollHeight-[a-zA-Z0-9_$]+\.clientHeight-[a-zA-Z0-9_$]+\.scrollTop\)<=([a-zA-Z0-9_$]+):!1`)
-	autoscrollUnpinInputRe                = regexp.MustCompile(`(var ([a-zA-Z0-9_$]+)=\s*[a-zA-Z0-9_$]+\.current;\s*if\(\s*[a-zA-Z0-9_$]+\)\s*\{\s*var [a-zA-Z0-9_$]+=\s*[a-zA-Z0-9_$]+\.scrollTop,[\s\S]{1,200}?[a-zA-Z0-9_$]+<\s*(?:[a-zA-Z0-9_$]+\.current|0)\s*&&\s*!\s*[a-zA-Z0-9_$]+(?:\s*&&\s*!\s*[a-zA-Z0-9_$]+)?\s*\?\s*)(?:\(\s*([a-zA-Z0-9_$]+)\.current=\s*!1,\s*([a-zA-Z0-9_$]+\.delete\(\s*[a-zA-Z0-9_$]+\s*\))\s*\)|([a-zA-Z0-9_$]+)\.current=\s*!1)\s*:\s*((?:[a-zA-Z0-9_$]+\s*&&\s*!\s*([a-zA-Z0-9_$]+)\.current\s*&&\s*|!\s*[a-zA-Z0-9_$]+\s*\|\|\s*([a-zA-Z0-9_$]+)\.current\s*\|\|\s*|[a-zA-Z0-9_$]+\s*>\s*0\s*&&\s*[a-zA-Z0-9_$]+\s*&&\s*!\s*([a-zA-Z0-9_$]+)\.current\s*&&\s*)?)`)
+	autoscrollUnpinInputRe                = regexp.MustCompile(`(var ([a-zA-Z0-9_$]+)=\s*[a-zA-Z0-9_$]+\.current;\s*if\(\s*[a-zA-Z0-9_$]+\)\s*\{\s*var [a-zA-Z0-9_$]+=\s*[a-zA-Z0-9_$]+\.scrollTop,[\s\S]{1,800}?[a-zA-Z0-9_$]+<\s*(?:[a-zA-Z0-9_$]+\.current|0)\s*&&\s*!\s*[a-zA-Z0-9_$]+(?:\s*&&\s*!\s*[a-zA-Z0-9_$]+){0,2}\s*\?\s*)(?:\(\s*([a-zA-Z0-9_$]+)\.current=\s*!1,\s*([a-zA-Z0-9_$]+\.delete\(\s*[a-zA-Z0-9_$]+\s*\))\s*\)|([a-zA-Z0-9_$]+)\.current=\s*!1)\s*:\s*((?:[a-zA-Z0-9_$]+\s*&&\s*!\s*([a-zA-Z0-9_$]+)\.current\s*&&\s*|!\s*[a-zA-Z0-9_$]+\s*\|\|\s*([a-zA-Z0-9_$]+)\.current\s*\|\|\s*|[a-zA-Z0-9_$]+\s*>\s*0\s*&&\s*[a-zA-Z0-9_$]+\s*&&\s*!\s*([a-zA-Z0-9_$]+)\.current\s*&&\s*)?)`)
 	pagingTrimWaitsRe                     = regexp.MustCompile(`(([a-zA-Z0-9_$]+)\s*=\s*([a-zA-Z0-9_$]+)\.startIndex\s*<\s*([a-zA-Z0-9_$]+)\.startIndex\s*\|\|\s*[a-zA-Z0-9_$]+\.endIndexExclusive\s*>\s*[a-zA-Z0-9_$]+\.endIndexExclusive\s*;\s*if\(\s*[a-zA-Z0-9_$]+\(\s*[a-zA-Z0-9_$]+\s*,\s*[a-zA-Z0-9_$]+\s*,\s*[a-zA-Z0-9_$]+\s*\)\s*\)\s*[a-zA-Z0-9_$]+\s*&&\s*([a-zA-Z0-9_$]+)\(\s*[a-zA-Z0-9_$]+\.timing\.oppositeDirectionCooldownMs\s*\|\|\s*[a-zA-Z0-9_$]+\.timing\.retryDelayMs\s*\)\s*;\s*)else\s*\{|` + pagingTrimWaits234.pattern)
 	pagingGrowRadiusRe                    = regexp.MustCompile(`(trigger\s*:\s*\{\s*innerRadiusPx\s*:\s*)([0-9][0-9.eE]*)(\s*,\s*contractionSafetyPx\s*:)`)
 	pagingRowsKeptRe                      = regexp.MustCompile(`(componentDidUpdate\([a-zA-Z0-9_$]+,\s*[a-zA-Z0-9_$]+,\s*[a-zA-Z0-9_$]+\)\{([a-zA-Z0-9_$]+)=\s*this\.props\.viewportRef\.current;\s*([a-zA-Z0-9_$]+)=\s*[a-zA-Z0-9_$]+\?\.find\(\(\{element:\s*[a-zA-Z0-9_$]+\}\s*\)=>\s*[a-zA-Z0-9_$]+\.isConnected\);\s*)([a-zA-Z0-9_$]+&&\s*[a-zA-Z0-9_$]+&&\s*\([a-zA-Z0-9_$]+=\s*[a-zA-Z0-9_$]+\.element\.getBoundingClientRect\(\)\.top-\s*[a-zA-Z0-9_$]+\.getBoundingClientRect\(\)\.top-\s*[a-zA-Z0-9_$]+\.offset,\s*Math\.abs\([a-zA-Z0-9_$]+\)>=\s*\.5&&\s*\([a-zA-Z0-9_$]+\.scrollTop\+=\s*[a-zA-Z0-9_$]+\)\))\}|` + pagingRowsKept234.pattern)
@@ -200,7 +202,8 @@ var (
 			`(\s*\}\s*finally\s*\{\s*[a-zA-Z0-9_$]+\(\)\s*\}\s*\}[\s\S]{1,1000}?[\s\S]{0,1000}?state\s*===\s*"signedOut"\s*` +
 			`(?:\)\s*(?:[a-zA-Z0-9_$]+\.current\s*=\s*[a-zA-Z0-9_$]+\.context\.authSuccessCount\s*,\s*)?` + userStatusSchemaDispatchExpr + `(?:\s*,\s*[a-zA-Z0-9_$]+\(\s*[a-zA-Z0-9_$]+\.util\.resetApiState\(\)\s*\))*\s*;\s*else\s*\{\s*` +
 			// 2.39: if(<signed out>||<was signed in>){if(<reset>,<status cleared>,<caches reset>,<signed out or validating>)return}else if(<validating>)return;
-			`|\|\|\s*[a-zA-Z0-9_$]+\s*\)\s*\{\s*if\s*\(\s*[a-zA-Z0-9_$]+\.current\s*=\s*[a-zA-Z0-9_$]+\?\.context\.authSuccessCount\s*,\s*` + userStatusSchemaDispatchExpr + `\s*,\s*[a-zA-Z0-9_$]+\(\s*[a-zA-Z0-9_$]+\s*,\s*[a-zA-Z0-9_$]+\s*\)\s*,[^{}]{1,200}?\)\s*return\s*\}\s*else\s+if\s*\([^{}]{1,120}?\)\s*return\s*;\s*)` +
+			// 2.40 does not reset the caches there.
+			`|\|\|\s*[a-zA-Z0-9_$]+\s*\)\s*\{\s*if\s*\(\s*[a-zA-Z0-9_$]+\.current\s*=\s*[a-zA-Z0-9_$]+\?\.context\.authSuccessCount\s*,\s*` + userStatusSchemaDispatchExpr + `(?:\s*,\s*[a-zA-Z0-9_$]+\(\s*[a-zA-Z0-9_$]+\s*,\s*[a-zA-Z0-9_$]+\s*\))?\s*,[^{}]{1,200}?\)\s*return\s*\}\s*else\s+if\s*\([^{}]{1,120}?\)\s*return\s*;\s*)` +
 			`(?:[^{}]{1,400}?;\s*)?(?:var|let)\s+([a-zA-Z0-9_$]+)\s*=\s*!1\s*,[\s\S]{1,300}?;\s*)` +
 			`(` + userStatusSyncCallExpr + `)\s*;\s*(?:var|let)\s+([a-zA-Z0-9_$]+)\s*=\s*setInterval\(\s*\(\s*\)\s*=>\s*(?:\{\s*(` + userStatusSyncCallExpr + `)\s*\}|(?:void\s+)?(` + userStatusSyncCallExpr + `))\s*,\s*6E5\s*\)\s*;\s*` +
 			`return\s*\(\s*\)\s*=>\s*\{\s*[a-zA-Z0-9_$]+\s*=\s*!0\s*[;,]\s*clearInterval\(\s*[a-zA-Z0-9_$]+\s*\)\s*\}`,
@@ -222,7 +225,7 @@ var (
 		`(new URL\(\s*([a-zA-Z0-9_$]+)\.src\s*\)[^{}]{0,120}\}\s*catch(?:\s*\([a-zA-Z0-9_$]+\))?\s*\{\s*\}\s*[a-zA-Z0-9_$]+\s*=\s*void 0\s*\}\s*)` +
 			`([a-zA-Z0-9_$]+)\s*=\s*([a-zA-Z0-9_$]+)\s*===\s*([a-zA-Z0-9_$]+)` +
 			`(\s*\}\s*if\s*\(\s*[a-zA-Z0-9_$]+\s*&&\s*([a-zA-Z0-9_$]+)\.data\?\.type\s*===\s*"add-artifact-comment")|` +
-			sidecarComment238Pattern + `|` + sidecarComment239Pattern,
+			sidecarComment238Pattern + `|` + sidecarComment239Pattern + `|` + sidecarComment240Pattern,
 	)
 	// sidecarIframeSandboxRe finds where the sidecar panel creates its iframe,
 	// before it sets the frame's src.
@@ -301,9 +304,13 @@ var (
 	// asks whether that panel is open.
 	conversationNavTabRe = regexp.MustCompile(
 		`([a-zA-Z0-9_$]+\s*=\s*)![a-zA-Z0-9_$]+\s*\|\|\s*` +
-			`([a-zA-Z0-9_$]+\.sidePanel\s*&&\s*[a-zA-Z0-9_$]+\(\s*[a-zA-Z0-9_$]+\s*,\s*[a-zA-Z0-9_$]+\s*\)\s*\?\s*[a-zA-Z0-9_$]+\s*\?\s*` +
+			`([a-zA-Z0-9_$]+\.sidePanel\s*&&\s*[a-zA-Z0-9_$]+\(\s*[a-zA-Z0-9_$]+\s*,\s*[a-zA-Z0-9_$]+\s*\)\s*\?\s*` +
+			`(?:[a-zA-Z0-9_$]+\s*\?\s*` +
 			`[a-zA-Z0-9_$]+\.sidePanelV2\.conversationPanes\[\s*[a-zA-Z0-9_$]+\s*\]\?\.activeTabId\s*:\s*` +
-			`[a-zA-Z0-9_$]+\.sidePanel\.conversationPanes\[\s*[a-zA-Z0-9_$]+\s*\]\?\.activeTabId\s*:\s*void 0)`,
+			`[a-zA-Z0-9_$]+\.sidePanel\.conversationPanes\[\s*[a-zA-Z0-9_$]+\s*\]\?\.activeTabId` +
+			// Since 2.40 only the new side panel is read.
+			`|[a-zA-Z0-9_$]+\.sidePanelV2\.conversationPanes\[\s*[a-zA-Z0-9_$]+\s*\]\?\.activeTabId)` +
+			`\s*:\s*void 0)`,
 	)
 	// conversationNavOpenCheckSkippedRe finds the open check that the desktop
 	// layout skips. Bundles before it, such as 2.29, never check the panel,
@@ -974,7 +981,8 @@ func All() []Patch {
 			Kind:    Regexp,
 			Enabled: mobile,
 			FindRe:  mobileTitlebarDeleteHookRe,
-			Replace: `{handleArchive:$1,handleRestore:$2,handlePin:$3,handleUnpin:$4,isArchiveSupported:$5,handleDelete:agyDel,showDeleteModal:agyShowDel,setShowDeleteModal:agySetShowDel,showLoadingSpinner:agyDelSpin,handleCloseDeleteModal:agyCloseDel,handleShare:${6},showShareModal:${7},shareUrl:${8},handleCloseShareModal:${9},onShare:${10}${11}}=${12}(${13}??"")`,
+			// Since 2.40 the hook also hands out the read and unread handlers, after the restore: group 3.
+			Replace: `{handleArchive:${1},handleRestore:${2}${3},handlePin:${4},handleUnpin:${5},isArchiveSupported:${6},handleDelete:agyDel,showDeleteModal:agyShowDel,setShowDeleteModal:agySetShowDel,showLoadingSpinner:agyDelSpin,handleCloseDeleteModal:agyCloseDel,handleShare:${7},showShareModal:${8},shareUrl:${9},handleCloseShareModal:${10},onShare:${11}${12}}=${13}(${14}??"")`,
 		},
 		{
 			ID:      "mobile-titlebar-delete-menu",
@@ -1707,13 +1715,8 @@ func All() []Patch {
 			Precondition: func(b []byte) bool { return bytes.Contains(b, []byte(`"add-artifact-comment"`)) },
 			FindRe:       sidecarCommentOriginRe,
 			Replace:      `${1}${3}=${4}===${5}||${4}==="null"&&!!window.__agySidecarMessageOK&&window.__agySidecarMessageOK(${2}.src,${7}.data)${6}`,
-			// See sidecar_238.go for the 2.38 and 2.39 forms.
-			Accept: func(g [][]byte) bool {
-				if g[sidecarComment239Names["frame"][0]] != nil {
-					return sameNames(g, sidecarComment239Names)
-				}
-				return g[1] != nil || sameNames(g, sidecarComment238Names)
-			},
+			// See sidecar_238.go for the 2.38, 2.39 and 2.40 forms.
+			Accept:       acceptSidecarComment,
 			ReplaceMatch: func(g [][]byte, _ Options) string { return renderSidecarComment(g) },
 		},
 		{
