@@ -119,8 +119,9 @@ var (
 	// project row's newChatLabel and onAddClick, whose call is the same start function.
 	// Since 2.41 the rows translate several labels between that row and the list, about 2,200 characters.
 	mobileNewConvoButtonRe = regexp.MustCompile(`((?:"New Conversation in Workspace":\s{0,16}"New Conversation in Project"[\s\S]{1,600}?|newChatLabel:\s{0,16}[a-zA-Z0-9_$]{1,64}\s{0,16},\s{0,16}onAddClick:\s{0,16}[a-zA-Z0-9_$]{1,64}\s{0,16}=>\s{0,16}\{\s{0,16}[a-zA-Z0-9_$]{1,64}\.stopPropagation\(\s{0,16}\))[:;][\r\n\s]{0,16})([a-zA-Z0-9_$]{1,64})(\([a-zA-Z0-9_$]{1,64}\)\}[\s\S]{1,900}?[\s\S]{0,900}?[\s\S]{0,900}?([a-zA-Z0-9_$]{1,64})\.createElement\([a-zA-Z0-9_$]{1,64},\{items:)([a-zA-Z0-9_$]{1,64}(?:\.displayedFlatItems)?)(,\s{0,16}(?:variant:"sidebar",\s{0,16})?surface:)([a-zA-Z0-9_$]{1,64})((?:,\s{0,16}emptyMessage:[^,{}]{1,80})?(?:,\s{0,16}scrollElementRef:[a-zA-Z0-9_$]{1,64},\s{0,16}scrollMargin:[a-zA-Z0-9_$]{1,64})?,\s{0,16}subtitleContext:[a-zA-Z0-9_$]{1,64},\s{0,16}onToggleCollapseSection:[a-zA-Z0-9_$]{1,64},\s{0,16}onToggleSectionHeader:[a-zA-Z0-9_$]{1,64},\s{0,16}onTogglePagination:[a-zA-Z0-9_$]{1,64},\s{0,16}customHeaderRenderer:)([a-zA-Z0-9_$]{1,64})`)
+	// Since 2.41 the page names the bundle with the language server's hash of it.
+	cacheBustRe = regexp.MustCompile(`src="/main\.js(\?v=[A-Za-z0-9_.-]{1,64})?"`)
 	// Since 2.41 the title and the message are translated into names first.
-	cacheBustRe                       = regexp.MustCompile(`src="/main\.js(\?v=[A-Za-z0-9_.-]{1,64})?"`)
 	suppressConversationUnavailableRe = regexp.MustCompile(`[a-zA-Z0-9_$]+\(\{tag:"trajectory-not-found",title:(?:"Conversation unavailable"|[a-zA-Z0-9_$]+),message:(?:"The conversation could not be loaded because its data was not found\."|[a-zA-Z0-9_$]+)\}\)`)
 	disableTelemetryRe                = regexp.MustCompile(`return\{telemetryEnabled:[a-zA-Z0-9_$]+(?:&&![a-zA-Z0-9_$]+)?,marketingEmailsEnabled:`)
 
@@ -1965,9 +1966,11 @@ func All() []Patch {
 			Desc:   "Invalidate cached bundles when the applied patch set changes",
 			Target: HTML,
 			Kind:   Regexp,
-			// Since 2.41 the page names the bundle with Antigravity's own version, which the bundle also reads to find
-			// its message catalog. The key is added after it, so the bundle still finds that version.
+			// Since 2.41 the page names the bundle with the language server's hash of it, ?v=, which the bundle also
+			// reads to find its message catalog. The key is added after it, so the bundle still finds the hash.
 			FindRe: cacheBustRe,
+			// What ReplaceMatch writes, for the cache key.
+			Replace: `src="/main.js${1}&agy=<key>"`,
 			ReplaceMatch: func(g [][]byte, o Options) string {
 				if o.CacheKey == "" {
 					return string(g[0])

@@ -315,6 +315,55 @@ func TestProxyRedirectsStaleBundleKeyToCurrent(t *testing.T) {
 	}
 }
 
+// Since Antigravity 2.41 the page loads the bundle with the language server's own
+// ?v= hash before the key, and the redirect must land on that same URL, or the
+// replayed request downloads the bundle a second time.
+func TestProxyRedirectsStaleBundleKeyToThePagesURL(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/main.js", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript")
+		_, _ = w.Write([]byte(stubBundle))
+	})
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(strings.Replace(indexHTML, `src="/main.js"`, `src="/main.js?v=2247c7df"`, 1)))
+	})
+	server := httptest.NewTLSServer(mux)
+	t.Cleanup(server.Close)
+	front, _ := newTestProxy(t, server)
+	client := &http.Client{CheckRedirect: noRedirects}
+	redirect := func() string {
+		t.Helper()
+		resp, err := client.Get(front.URL + "/main.js?v=2247c7df&agy=old")
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusFound {
+			t.Fatalf("stale key: want a redirect, got %d", resp.StatusCode)
+		}
+		return resp.Header.Get("Location")
+	}
+
+	// Before any page is served the proxy has only its key to go by.
+	if got := redirect(); got != "/main.js?agy=k1" {
+		t.Errorf("before a page: got %q", got)
+	}
+
+	page := get(t, front.URL, "/", "text/html")
+	body, _ := io.ReadAll(page.Body)
+	if !strings.Contains(string(body), `src="/main.js?v=2247c7df&agy=k1"`) {
+		t.Fatalf("page does not name the bundle with its hash and key: %s", body)
+	}
+	if got := redirect(); got != "/main.js?v=2247c7df&agy=k1" {
+		t.Errorf("after the page: want the URL the page names, got %q", got)
+	}
+	followed := get(t, front.URL, "/main.js?v=2247c7df&agy=old", "")
+	if followed.StatusCode != http.StatusOK || followed.Request.URL.RawQuery != "v=2247c7df&agy=k1" {
+		t.Errorf("following the redirect: got %d at %q", followed.StatusCode, followed.Request.URL)
+	}
+}
+
 // A deploy that changed only the HTML patches changes the key but not the bundle,
 // and a browser still holding that bundle under the old URL needs nothing new.
 func TestProxyRevalidatesStaleBundleKeyWhoseCopyIsCurrent(t *testing.T) {

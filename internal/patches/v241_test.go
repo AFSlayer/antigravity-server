@@ -82,8 +82,8 @@ func TestAntigravity241PatchShapes(t *testing.T) {
 	parse("mobile-settings-projects", v241Settings, "", "});")
 }
 
-// The page names the bundle with Antigravity's version since 2.41, which the bundle reads to find its message catalog:
-// the key goes after it. Without a key the page is left as it is.
+// The page names the bundle with the language server's hash of it since 2.41, which the bundle reads to find its
+// message catalog: the key goes after it. Without a key the page is left as it is.
 func TestAntigravity241CacheKey(t *testing.T) {
 	for _, c := range []struct{ src, key, want string }{
 		{`<script src="/main.js?v=2247c7df" type="module"></script>`, "k1", `src="/main.js?v=2247c7df&agy=k1"`},
