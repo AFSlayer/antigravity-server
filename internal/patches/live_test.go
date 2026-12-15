@@ -19,7 +19,9 @@ import (
 var socketConstructionRe = regexp.MustCompile(`new WebSocket\(this\.options\.url\);\s*[a-zA-Z0-9_$]+\.binaryType="arraybuffer";\s*var [a-zA-Z0-9_$]+=(?:!1|Date\.now\(\),[\s\S]{0,1000}?);[a-zA-Z0-9_$]+\.onopen=`)
 
 // findBarInputRe matches the input scroll-input-tracker looks for. The bundle can wrap lines between any two tokens.
-var findBarInputRe = regexp.MustCompile(`"input",\s*\{[^{}]*"aria-label":\s*"Find"`)
+var findBarInputRe = regexp.MustCompile(`"input",\s*\{[^{}]*"aria-label":\s*"Find"` +
+	// Since 2.41 the label is a translated message, 8510920390062116456, "Find" in the English catalog.
+	`|=\s*chrome\.i18n\.getMessage\("8510920390062116456"\);[\s\S]{0,300}?"input",\s*\{[^{}]*"aria-label":`)
 
 // userMessageButtonsOnTouchRe and autoscrollPhysicalDistanceRe match what 2.31 does itself in place of
 // mobile-user-message-actions and autoscroll-distance-fix: user message buttons that only hide where the screen can
@@ -154,7 +156,10 @@ func TestAnchorsMatchLiveBundle(t *testing.T) {
 	if regexpMatch(pagingRowsKeptRe, mainJS) && !regexpMatch(rowsFromPropRe, mainJS) {
 		t.Error("the component that keeps a row in place no longer reads its rows from a getAnchorCandidates prop; the scroll tracker is handed that prop, and without it follows only the row it was handed, wherever the reader has gone")
 	}
-	if bytes.Contains(mainJS, []byte("innerRadiusPx")) && !(bytes.Contains(mainJS, []byte("Load older messages")) && bytes.Contains(mainJS, []byte("No more older messages"))) {
+	// Since 2.41 the labels are translated messages: 6204315409113609445 and 2127452337619669109 in the English catalog.
+	olderLabels := bytes.Contains(mainJS, []byte("Load older messages")) && bytes.Contains(mainJS, []byte("No more older messages")) ||
+		bytes.Contains(mainJS, []byte(`getMessage("6204315409113609445")`)) && bytes.Contains(mainJS, []byte(`getMessage("2127452337619669109")`))
+	if bytes.Contains(mainJS, []byte("innerRadiusPx")) && !olderLabels {
 		t.Error("the conversation's paging is there but not the button that says whether there are older messages, which the scroll tracker reads")
 	}
 

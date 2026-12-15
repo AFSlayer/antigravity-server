@@ -22,7 +22,12 @@ var sidePanelBody239 = func() (s struct {
 	b.code(`"data-side-panel-body":!0},«tabs».map(«t»=>«React».createElement("div",{key:«t».mountKey,hidden:!«t».isSelected,className:«t».isSelected?"h-full w-full":"hidden h-full w-full"},`)
 	b.raw(`\s*`)
 	s.view = b.open()
-	b.code(`«React».createElement(«view»,{panelScope:«scope»,tabId:«t».id,tab:«t».tab,isActive:«t».isSelected})`)
+	b.code(`«React».createElement(«view»,{panelScope:«scope»,tabId:«t».id,tab:«t».tab,isActive:«t».isSelected`)
+	// Since 2.41 the tab is also handed a way to hear that it was selected again.
+	b.raw(`(?:\s*`)
+	b.code(`,subscribeTabReselect:«reselect»`)
+	b.raw(`)?\s*`)
+	b.code(`})`)
 	b.close()
 	s.rest = b.open()
 	b.raw(`\s*`)

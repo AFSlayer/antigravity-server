@@ -14,12 +14,14 @@ import (
 	"crypto/tls"
 	"encoding/hex"
 	"fmt"
+	"html"
 	"io"
 	"log"
 	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -492,7 +494,9 @@ func transportPatchMissing(report patches.Report) bool {
 // real request after a deploy, and sending the whole bundle to both means two
 // multi-megabyte downloads while the page is still blank. The key also changes when
 // only the HTML patches do, so a copy whose tag still matches gets its 304 instead,
-// rather than a redirect to a URL the browser has nothing cached for.
+// rather than a redirect to a URL the browser has nothing cached for. The redirect
+// goes to the URL the current page names, which since Antigravity 2.41 also holds
+// the language server's own ?v= hash, so that both requests share one download.
 func (p *Proxy) redirectStaleBundle(w http.ResponseWriter, r *http.Request) bool {
 	current := p.opts.Patch.CacheKey
 	requested := r.URL.Query().Get("agy")
@@ -502,9 +506,34 @@ func (p *Proxy) redirectStaleBundle(w http.ResponseWriter, r *http.Request) bool
 	if _, tag := p.cachedBundle(); etagMatches(r.Header.Get("If-None-Match"), tag) {
 		return false
 	}
+	location := p.currentBundleSrc(current)
+	if location == "" {
+		location = "/main.js?agy=" + current
+	}
 	w.Header().Set("Cache-Control", "no-store")
-	http.Redirect(w, r, "/main.js?agy="+current, http.StatusFound)
+	http.Redirect(w, r, location, http.StatusFound)
 	return true
+}
+
+// bundleSrcRe finds the bundle's URL in the patched root HTML.
+var bundleSrcRe = regexp.MustCompile(`src="(/main\.js\?[^"]*)"`)
+
+// currentBundleSrc returns the bundle URL the cached root HTML names, or "" when
+// no HTML is cached yet or it names another key.
+func (p *Proxy) currentBundleSrc(key string) string {
+	p.htmlMu.RLock()
+	page := p.cachedHTML
+	p.htmlMu.RUnlock()
+	m := bundleSrcRe.FindSubmatch(page)
+	if m == nil {
+		return ""
+	}
+	src := html.UnescapeString(string(m[1]))
+	u, err := url.Parse(src)
+	if err != nil || u.Path != "/main.js" || u.Query().Get("agy") != key {
+		return ""
+	}
+	return src
 }
 
 func (p *Proxy) cachedBundle() ([]byte, string) {

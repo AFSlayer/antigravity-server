@@ -39,6 +39,7 @@ func syntheticBundle() []byte {
 // regexpFixtures supplies a synthetic match for each regexp patch, since a
 // regexp has no literal to reuse.
 var regexpFixtures = map[string]string{
+	"cache-bust":                                `<script src="/main.js?v=2247c7df" type="module"></script>`,
 	"context-indicator-define":                  v232ContextIndicatorHook,
 	"context-indicator-slot":                    v232ContextIndicatorSlot,
 	"context-indicator-default-on":              v232ContextIndicatorSetting,

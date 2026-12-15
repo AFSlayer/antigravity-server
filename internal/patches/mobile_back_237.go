@@ -19,7 +19,10 @@ func mobileBackCustomShape() (string, map[string][]int) {
 	b.code(`«home»`)
 	b.raw(`\s*\(\s*\)\s*`)
 	b.open()
-	b.code(`},"aria-label":«custom»?.label??"Back to home",dataTestId:«custom»!=null?«custom».testId??`)
+	b.code(`},"aria-label":«custom»?.label??`)
+	// Since 2.41 the label is a translated name.
+	b.raw(`\s*(?:"Back to home"|[a-zA-Z0-9_$]+)\s*`)
+	b.code(`,dataTestId:«custom»!=null?«custom».testId??`)
 	b.raw(`\s*"[^"]*"\s*`)
 	b.code(`:"mobile-back-to-home"`)
 	b.raw(`(?:\s*,\s*size\s*:\s*"[^"]+")?\s*\}\s*\)`)
