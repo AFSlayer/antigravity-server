@@ -410,7 +410,7 @@ func TestHTMLInjection(t *testing.T) {
 		`[data-testid="agent-input-box"]`,
 		`[data-testid="ask-question-header-text"]`,
 		`[data-testid="interaction-continue-button"]`,
-		`calc(100vh - var(--agy-bottom, 0px) - 160px)`,
+		`calc(var(--agy-q-height, 100vh) - var(--agy-bottom, 0px) - 160px)`,
 		`html.agy-has-question`,
 		`body.agy-has-question`,
 		`var hasActiveQuestion = false;`,

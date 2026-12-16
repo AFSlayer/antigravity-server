@@ -2158,7 +2158,9 @@ div.user-input-buttons-container > * {
   body.agy-kb-open div.relative.w-full.px-4.flex-shrink-0:is(.pb-1, .pb-2, .pb-4),
   body.agy-kb-open div.shrink-0.p-2,
   html[style*="--agy-bottom"] div.relative.w-full.px-4.flex-shrink-0:is(.pb-1, .pb-2, .pb-4),
-  html[style*="--agy-bottom"] div.shrink-0.p-2 {
+  html[style*="--agy-bottom"] div.shrink-0.p-2,
+  html[style*="--agy-q-height"] div.relative.w-full.px-4.flex-shrink-0:is(.pb-1, .pb-2, .pb-4),
+  html[style*="--agy-q-height"] div.shrink-0.p-2 {
     padding-bottom: 0px !important;
   }
 
@@ -2245,8 +2247,10 @@ div.user-input-buttons-container > * {
       left: auto !important;
       right: auto !important;
       bottom: auto !important;
-      height: 100dvh !important;
-      max-height: 100dvh !important;
+      /* Antigravity sizes this to the visual viewport while the keyboard is up and keeps the page from panning, so the
+         answer field must sit above the keyboard rather than be scrolled to. */
+      height: var(--agy-q-height, 100dvh) !important;
+      max-height: var(--agy-q-height, 100dvh) !important;
       overflow: visible !important;
       transition: none !important;
     }
@@ -2295,8 +2299,8 @@ div.user-input-buttons-container > * {
     /* Question card / modal container: clamp max-height so action buttons never get pushed off screen */
     div.outline-none.flex.flex-col:has([data-testid="interaction-continue-button"]),
     div.flex.flex-col:has(> * > [data-testid="interaction-continue-button"]) {
-      max-height: calc(100dvh - var(--agy-bottom, 0px) - 50px) !important;
-      max-height: calc(100vh - var(--agy-bottom, 0px) - 50px) !important;
+      max-height: calc(var(--agy-q-height, 100dvh) - var(--agy-bottom, 0px) - 50px) !important;
+      max-height: calc(var(--agy-q-height, 100vh) - var(--agy-bottom, 0px) - 50px) !important;
       min-height: 0 !important;
     }
     /* Question modal options list: scroll options within available height comfortably above keyboard or screen bottom */
@@ -2305,8 +2309,8 @@ div.user-input-buttons-container > * {
     div.flex.flex-col:has(> div > label > input[name^="ask-question-"]) {
       flex: 1 1 auto !important;
       min-height: 0 !important;
-      max-height: calc(100dvh - var(--agy-bottom, 0px) - 160px) !important;
-      max-height: calc(100vh - var(--agy-bottom, 0px) - 160px) !important;
+      max-height: calc(var(--agy-q-height, 100dvh) - var(--agy-bottom, 0px) - 160px) !important;
+      max-height: calc(var(--agy-q-height, 100vh) - var(--agy-bottom, 0px) - 160px) !important;
       overflow-y: auto !important;
       -webkit-overflow-scrolling: touch !important;
       overscroll-behavior-y: contain !important;
@@ -2445,6 +2449,20 @@ const keyboardDetect = `<script id="agy-keyboard-detect">
     return !!document.querySelector(QUESTION_SELECTOR);
   }
 
+  // Antigravity sizes its layout to the visual viewport while the keyboard is up and puts the page back at the top
+  // whenever Safari pans it, so a field under the keyboard flickers between the two on every key. Question mode,
+  // which otherwise leaves the layout to the page, sizes the shell the same way, by the same test.
+  function questionHeight() {
+    var de = document.documentElement;
+    var h = 0;
+    if (hasActiveQuestion && vv.height > 0 && !isZoomed() &&
+        vv.height < Math.max(de.clientHeight || 0, window.innerHeight || 0, vv.height + (vv.offsetTop || 0)) - 1) {
+      h = Math.round(vv.height);
+    }
+    if (h > 0) de.style.setProperty("--agy-q-height", h + "px");
+    else de.style.removeProperty("--agy-q-height");
+  }
+
   function updateQuestionState() {
     var has = checkQuestionActive();
     if (has === hasActiveQuestion) return;
@@ -2479,10 +2497,12 @@ const keyboardDetect = `<script id="agy-keyboard-detect">
       }
       document.body.classList.remove("agy-has-question");
       document.documentElement.classList.remove("agy-has-question");
+      questionHeight();
       window.scrollTo(0, 0);
       unpan();
       track(500);
     }
+    if (has) questionHeight();
   }
 
   function finishQuestion() {
@@ -2496,6 +2516,7 @@ const keyboardDetect = `<script id="agy-keyboard-detect">
       hasActiveQuestion = false;
       document.body.classList.remove("agy-has-question");
       document.documentElement.classList.remove("agy-has-question");
+      questionHeight();
       window.scrollTo(0, 0);
       unpan();
       track(500);
@@ -2810,13 +2831,19 @@ const keyboardDetect = `<script id="agy-keyboard-detect">
 
   vv.addEventListener("resize", function () {
     updateQuestionState();
-    if (hasActiveQuestion) return;
+    if (hasActiveQuestion) {
+      questionHeight();
+      return;
+    }
     predicted = loadPredicted();
     track(700);
   });
   window.addEventListener("resize", function () {
     updateQuestionState();
-    if (hasActiveQuestion) return;
+    if (hasActiveQuestion) {
+      questionHeight();
+      return;
+    }
     track(500);
   }, { passive: true });
   vv.addEventListener("scroll", function () {
@@ -2976,7 +3003,10 @@ const keyboardDetect = `<script id="agy-keyboard-detect">
 
   window.addEventListener("orientationchange", function () {
     updateQuestionState();
-    if (hasActiveQuestion) return;
+    if (hasActiveQuestion) {
+      questionHeight();
+      return;
+    }
     predicted = loadPredicted();
     track(500);
   });

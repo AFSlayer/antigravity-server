@@ -555,3 +555,94 @@ process.exit(0);
 		t.Fatalf("%v\n%s", err, out)
 	}
 }
+
+// While a question is on screen, Antigravity sizes its layout to the visual viewport with the keyboard up and puts the
+// page back at the top whenever Safari pans it to the answer field. Question mode sizes the shell the same way, so the
+// field sits above the keyboard: the height is the visual viewport's while the keyboard shrinks it, and nothing
+// otherwise, outside question mode, or zoomed in. The composer under the question then drops the home indicator's room,
+// as it does above the keyboard outside question mode.
+func TestQuestionModeSizesTheShellToTheKeyboard(t *testing.T) {
+	for _, want := range []string{
+		"\n      height: var(--agy-q-height, 100dvh) !important;",
+		"\n      max-height: var(--agy-q-height, 100dvh) !important;",
+		"max-height: calc(var(--agy-q-height, 100vh) - var(--agy-bottom, 0px) - 50px) !important;",
+		"max-height: calc(var(--agy-q-height, 100vh) - var(--agy-bottom, 0px) - 160px) !important;",
+		// The keyboard covers the home indicator, whose room the composer keeps otherwise.
+		"html[style*=\"--agy-q-height\"] div.relative.w-full.px-4.flex-shrink-0:is(.pb-1, .pb-2, .pb-4),",
+	} {
+		if !strings.Contains(safeArea, want) {
+			t.Errorf("question mode CSS lacks %q", want)
+		}
+	}
+	script := keyboardDetect
+	script = script[strings.Index(script, ">")+1:]
+	script = script[:strings.LastIndex(script, "</script>")]
+	runNode(t, `"use strict";
+const assert = require("assert");
+const listeners = { window: {}, document: {}, vv: {} };
+const on = bag => (type, fn) => { (listeners[bag][type] = listeners[bag][type] || []).push(fn); };
+const fire = (bag, type) => { for (const fn of listeners[bag][type] || []) fn({ target: null }); };
+const style = new Map();
+const classes = () => { const s = new Set(); return { add: c => s.add(c), remove: c => s.delete(c), contains: c => s.has(c) }; };
+const docEl = { clientHeight: 812, scrollTop: 0, classList: classes(), style: { setProperty: (k, v) => style.set(k, v), removeProperty: k => style.delete(k), getPropertyValue: k => style.get(k) || "" } };
+const body = { scrollTop: 0, classList: classes() };
+let questionShown = false;
+const question = { tagName: "TEXTAREA", getAttribute: () => "ask-question-writein", closest: () => null };
+let observed = null;
+const scrolls = [];
+const vv = { height: 812, offsetTop: 0, scale: 1, addEventListener: on("vv") };
+Object.assign(globalThis, {
+  window: globalThis, visualViewport: vv, innerWidth: 390, innerHeight: 812, scrollY: 0, pageYOffset: 0,
+  matchMedia: q => ({ matches: q.includes("pointer:coarse") }),
+  addEventListener: on("window"),
+  scrollTo: (x, y) => scrolls.push([x, y]),
+  requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}, setTimeout: () => 1,
+  localStorage: { getItem: () => null, setItem: () => {} },
+  location: { pathname: "/c/1" },
+  MutationObserver: class { constructor(cb) { observed = cb; } observe() {} },
+  document: {
+    documentElement: docEl, body, activeElement: body, addEventListener: on("document"),
+    querySelector: sel => (questionShown && sel.includes("ask-question-writein") ? question : null),
+  },
+});
+Object.defineProperty(globalThis, "performance", { value: { now: () => 100000 } });
+`+script+`
+const height = () => style.get("--agy-q-height") || "";
+const keyboard = (h, top = 0) => { vv.height = h; vv.offsetTop = top; fire("vv", "resize"); };
+
+keyboard(443);
+assert.strictEqual(height(), "", "outside question mode the shell is the keyboard script's");
+
+keyboard(812);
+questionShown = true;
+observed();
+assert.ok(docEl.classList.contains("agy-has-question"));
+assert.strictEqual(height(), "", "no keyboard, no height");
+
+keyboard(443);
+assert.strictEqual(height(), "443px", "the keyboard's visual viewport");
+vv.offsetTop = 369;
+fire("vv", "scroll");
+assert.strictEqual(height(), "443px", "a pan keeps it");
+keyboard(812);
+assert.strictEqual(height(), "", "the keyboard closing takes it away");
+
+keyboard(443);
+vv.scale = 2;
+fire("window", "resize");
+assert.strictEqual(height(), "", "not while zoomed in");
+vv.scale = 1;
+fire("window", "orientationchange");
+assert.strictEqual(height(), "443px");
+
+questionShown = false;
+observed();
+assert.ok(!docEl.classList.contains("agy-has-question"));
+assert.strictEqual(height(), "", "leaving question mode takes it away");
+
+// A question that appears with the keyboard already up gets the height at once.
+questionShown = true;
+observed();
+assert.strictEqual(height(), "443px");
+`)
+}
