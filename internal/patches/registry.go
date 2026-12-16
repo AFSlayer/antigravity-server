@@ -2096,12 +2096,12 @@ div.user-input-buttons-container > * {
     padding: 0 !important;
   }
 
-  /* Adaptive Dual Mode: When a question popup or interaction is active,
-     restore Google Antigravity original pure mode:
-     - Unfreeze html & body position (position: static, overflow-y: auto)
-     - Allow native layout viewport panning (window.scrollY > 0)
-     - Allow dual scrolling (swipe down entire window + scroll top conversation)
-     - Remove keyboard-height constraints on the question card */
+  /* Question mode: while a question popup or interaction is active, html and body are released
+     (position: static, overflow-y: auto) and the keyboard script leaves the shell alone. While the
+     keyboard is up in the phone layout, the shell then takes the visual viewport's height from
+     --agy-q-height, as Antigravity's own layout does, because the bundle puts the page back at the
+     top whenever Safari pans it to a field under the keyboard. The wider layout an iPad or an iPhone
+     on its side gets keeps the full height here, as before. */
   html.agy-has-question,
   body.agy-has-question,
   html:has(body.agy-has-question),
@@ -2158,7 +2158,9 @@ div.user-input-buttons-container > * {
   body.agy-kb-open div.relative.w-full.px-4.flex-shrink-0:is(.pb-1, .pb-2, .pb-4),
   body.agy-kb-open div.shrink-0.p-2,
   html[style*="--agy-bottom"] div.relative.w-full.px-4.flex-shrink-0:is(.pb-1, .pb-2, .pb-4),
-  html[style*="--agy-bottom"] div.shrink-0.p-2 {
+  html[style*="--agy-bottom"] div.shrink-0.p-2,
+  html[style*="--agy-q-height"] div.relative.w-full.px-4.flex-shrink-0:is(.pb-1, .pb-2, .pb-4),
+  html[style*="--agy-q-height"] div.shrink-0.p-2 {
     padding-bottom: 0px !important;
   }
 
@@ -2210,7 +2212,7 @@ div.user-input-buttons-container > * {
       overflow-anchor: auto !important;
     }
 
-    /* Dual Mode Overrides: Restore relative flow and viewport bounds when question is active */
+    /* Question mode: restore relative flow and viewport bounds when a question is active */
     body.agy-has-question .relative.w-screen.h-\[100dvh\],
     body:has([data-testid="ask-question-header-text"]) .relative.w-screen.h-\[100dvh\],
     body:has([data-testid="interaction-continue-button"]) .relative.w-screen.h-\[100dvh\],
@@ -2245,8 +2247,10 @@ div.user-input-buttons-container > * {
       left: auto !important;
       right: auto !important;
       bottom: auto !important;
-      height: 100dvh !important;
-      max-height: 100dvh !important;
+      /* Antigravity sizes this to the visual viewport while the keyboard is up and keeps the page from panning, so the
+         answer field must sit above the keyboard rather than be scrolled to. */
+      height: var(--agy-q-height, 100dvh) !important;
+      max-height: var(--agy-q-height, 100dvh) !important;
       overflow: visible !important;
       transition: none !important;
     }
@@ -2295,8 +2299,8 @@ div.user-input-buttons-container > * {
     /* Question card / modal container: clamp max-height so action buttons never get pushed off screen */
     div.outline-none.flex.flex-col:has([data-testid="interaction-continue-button"]),
     div.flex.flex-col:has(> * > [data-testid="interaction-continue-button"]) {
-      max-height: calc(100dvh - var(--agy-bottom, 0px) - 50px) !important;
-      max-height: calc(100vh - var(--agy-bottom, 0px) - 50px) !important;
+      max-height: calc(var(--agy-q-height, 100dvh) - var(--agy-bottom, 0px) - 50px) !important;
+      max-height: calc(var(--agy-q-height, 100vh) - var(--agy-bottom, 0px) - 50px) !important;
       min-height: 0 !important;
     }
     /* Question modal options list: scroll options within available height comfortably above keyboard or screen bottom */
@@ -2305,8 +2309,8 @@ div.user-input-buttons-container > * {
     div.flex.flex-col:has(> div > label > input[name^="ask-question-"]) {
       flex: 1 1 auto !important;
       min-height: 0 !important;
-      max-height: calc(100dvh - var(--agy-bottom, 0px) - 160px) !important;
-      max-height: calc(100vh - var(--agy-bottom, 0px) - 160px) !important;
+      max-height: calc(var(--agy-q-height, 100dvh) - var(--agy-bottom, 0px) - 160px) !important;
+      max-height: calc(var(--agy-q-height, 100vh) - var(--agy-bottom, 0px) - 160px) !important;
       overflow-y: auto !important;
       -webkit-overflow-scrolling: touch !important;
       overscroll-behavior-y: contain !important;
@@ -2335,7 +2339,7 @@ div.user-input-buttons-container > * {
       bottom: calc(0.75rem + var(--agy-bottom, 0px)) !important;
     }
 
-    /* Dual Mode: Release drawer popup bounds in question mode */
+    /* Question mode: release drawer popup bounds */
     body.agy-has-question div.fixed.inset-0:has(> .aux-drawer-popup),
     body.agy-has-question div.fixed.inset-0:has(.aux-drawer-popup),
     body:has([data-testid="ask-question-header-text"]) div.fixed.inset-0:has(> .aux-drawer-popup),
@@ -2445,10 +2449,31 @@ const keyboardDetect = `<script id="agy-keyboard-detect">
     return !!document.querySelector(QUESTION_SELECTOR);
   }
 
+  // On a touch screen Antigravity sizes its layout to the visual viewport while the keyboard is up and puts the page
+  // back at the top whenever Safari pans it, so a field under the keyboard flickers between the two on every key.
+  // Question mode, which otherwise leaves the layout to the page, sizes the phone layout's shell the same way, by the
+  // bundle's test and to the same height, as checked on an iPhone. The wider layout an iPad or an iPhone on its side
+  // gets (agy-shell) is sized and held by the bundle too, but keeps the full height here as before: with a keyboard
+  // up on its side there may be no room left for the answer, and that has not been seen on a device.
+  function questionHeight() {
+    var de = document.documentElement;
+    var h = 0;
+    if (hasActiveQuestion && vv.height > 0 && Math.abs((vv.scale || 1) - 1) <= 0.01 &&
+        vv.height < Math.max(de.clientHeight || 0, window.innerHeight || 0, vv.height + (vv.offsetTop || 0)) - 1 &&
+        document.querySelector('[data-testid="mobile-layout"]')) {
+      h = vv.height;
+    }
+    var want = h > 0 ? h + "px" : "";
+    if (de.style.getPropertyValue("--agy-q-height") === want) return;
+    if (want) de.style.setProperty("--agy-q-height", want);
+    else de.style.removeProperty("--agy-q-height");
+  }
+
   function updateQuestionState() {
     var has = checkQuestionActive();
     if (has === hasActiveQuestion) return;
     hasActiveQuestion = has;
+    questionHeight();
     if (has) {
       checkNearBottom();
       document.body.classList.add("agy-has-question");
@@ -2496,6 +2521,7 @@ const keyboardDetect = `<script id="agy-keyboard-detect">
       hasActiveQuestion = false;
       document.body.classList.remove("agy-has-question");
       document.documentElement.classList.remove("agy-has-question");
+      questionHeight();
       window.scrollTo(0, 0);
       unpan();
       track(500);
@@ -2628,8 +2654,8 @@ const keyboardDetect = `<script id="agy-keyboard-detect">
   // Safari reveals the focused composer by panning the layout viewport, and it
   // reports that pan as a document scroll even here, where the document is fixed
   // and has nothing to scroll.
-  // In Question Mode, unpan is bypassed so native layout panning and swipe-down scrolling
-  // work exactly like original Google Antigravity.
+  // In question mode unpan steps aside: the bundle keeps the page at the top itself, and the
+  // shell is sized by --agy-q-height instead.
   function isZoomed() {
     return vv && (vv.scale || 1) > 1.01;
   }
@@ -2810,13 +2836,19 @@ const keyboardDetect = `<script id="agy-keyboard-detect">
 
   vv.addEventListener("resize", function () {
     updateQuestionState();
-    if (hasActiveQuestion) return;
+    if (hasActiveQuestion) {
+      questionHeight();
+      return;
+    }
     predicted = loadPredicted();
     track(700);
   });
   window.addEventListener("resize", function () {
     updateQuestionState();
-    if (hasActiveQuestion) return;
+    if (hasActiveQuestion) {
+      questionHeight();
+      return;
+    }
     track(500);
   }, { passive: true });
   vv.addEventListener("scroll", function () {
@@ -2976,7 +3008,10 @@ const keyboardDetect = `<script id="agy-keyboard-detect">
 
   window.addEventListener("orientationchange", function () {
     updateQuestionState();
-    if (hasActiveQuestion) return;
+    if (hasActiveQuestion) {
+      questionHeight();
+      return;
+    }
     predicted = loadPredicted();
     track(500);
   });
@@ -3188,6 +3223,8 @@ const keyboardDetect = `<script id="agy-keyboard-detect">
   var lastQuestionModalSeen = false;
   var modalObserver = new MutationObserver(function () {
     updateQuestionState();
+    // A turned phone gets its other layout half a second after the resize, so the height follows the layout too.
+    if (hasActiveQuestion) questionHeight();
     attachScrollerGuard();
     handleScrollerMutation();
     var hasModal = hasActiveQuestion;
@@ -4500,6 +4537,7 @@ const mobileDebug = `<script id="agy-debug">
       "dst=" + de.scrollTop,
       "sy=" + n(window.scrollY),
       "kb=" + (de.style.getPropertyValue("--agy-bottom") || "-"),
+      "qh=" + (de.style.getPropertyValue("--agy-q-height") || "-"),
       "outer=" + all(OUTER).length + ":" + box(one(OUTER)),
       "inner=" + all(INNER).length + ":" + box(one(INNER)),
       "nav=" + box(one('[data-testid="mobile-open-settings"]')),
