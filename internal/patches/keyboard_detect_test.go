@@ -556,12 +556,13 @@ process.exit(0);
 	}
 }
 
-// While a question is on screen on a touch screen, Antigravity sizes its layout to the visual viewport with the keyboard
-// up and puts the page back at the top whenever Safari pans it to the answer field, in the phone layout and in the wider
-// one an iPad or an iPhone on its side gets. Question mode sizes the shell the same way, so the field sits above the
-// keyboard: the height is the visual viewport's while the keyboard shrinks it, and nothing otherwise, outside question
-// mode, zoomed in or out, or with neither shell on screen. The composer under the question then drops the home
-// indicator's room, as it does above the keyboard outside question mode.
+// While a question is on screen in the phone layout, Antigravity sizes the layout to the visual viewport with the
+// keyboard up and puts the page back at the top whenever Safari pans it to the answer field. Question mode sizes the
+// shell the same way, so the field sits above the keyboard: the height is the visual viewport's while the keyboard
+// shrinks it, and nothing otherwise, outside question mode, zoomed in or out, or in the wider layout an iPad or an
+// iPhone on its side gets, which keeps the full height as before. The keyboard script's own height is never set with
+// it. The composer under the question then drops the home indicator's room, as it does above the keyboard outside
+// question mode.
 func TestQuestionModeSizesTheShellToTheKeyboard(t *testing.T) {
 	for _, want := range []string{
 		"\n      height: var(--agy-q-height, 100dvh) !important;",
@@ -606,7 +607,7 @@ Object.assign(globalThis, {
   document: {
     documentElement: docEl, body, activeElement: body, addEventListener: on("document"),
     querySelector: sel => {
-      if (sel === '[data-testid="mobile-layout"], div.agy-shell') return shell ? {} : null;
+      if (sel === '[data-testid="mobile-layout"]') return shell === "phone" ? {} : null;
       return questionShown && sel.includes("ask-question-writein") ? question : null;
     },
   },
@@ -621,10 +622,12 @@ keyboard(443);
 assert.strictEqual(height(), "", "outside question mode the shell is the keyboard script's");
 
 keyboard(812);
+style.set("--agy-bottom", "336px");
 questionShown = true;
 observed();
 assert.ok(docEl.classList.contains("agy-has-question"));
 assert.strictEqual(height(), "", "no keyboard, no height");
+assert.strictEqual(style.get("--agy-bottom"), undefined, "the keyboard script's height goes with question mode");
 
 keyboard(443);
 assert.strictEqual(height(), "443px", "the keyboard's visual viewport");
@@ -648,10 +651,7 @@ assert.strictEqual(height(), "443px");
 
 shell = "wide";
 keyboard(200);
-assert.strictEqual(height(), "200px", "the wider layout is sized to the keyboard as well");
-shell = null;
-keyboard(443);
-assert.strictEqual(height(), "", "with neither shell, the full height stays");
+assert.strictEqual(height(), "", "the wider layout keeps the full height");
 shell = "phone";
 keyboard(443);
 assert.strictEqual(height(), "443px");
@@ -661,10 +661,12 @@ observed();
 assert.ok(!docEl.classList.contains("agy-has-question"));
 assert.strictEqual(height(), "", "leaving question mode takes it away");
 
-// A question that appears with the keyboard already up gets the height at once.
+// A question that appears with the keyboard already up gets the height at once, without the keyboard script's.
+style.set("--agy-bottom", "369px");
 questionShown = true;
 observed();
 assert.strictEqual(height(), "443px");
+assert.strictEqual(style.get("--agy-bottom"), undefined);
 
 // Dismissing the question takes it away at once, while the card is still on screen.
 fire("document", "click", { target: dismissIcon });

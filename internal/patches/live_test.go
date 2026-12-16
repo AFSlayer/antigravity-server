@@ -50,6 +50,12 @@ var homePromptWrapperRe = regexp.MustCompile(`"shrink-0 p-2"|` + "`shrink-0 \\$\
 
 // rowSizedInCqhRe matches the inline height scroll-input-tracker recognizes tall rows by. Since 2.30 the bundle builds
 // it in a helper that the rows' minHeight calls.
+// keyboard-detect sizes the phone layout to the visual viewport in question mode because the bundle does so outside
+// it and puts the page back at the top whenever it moves. Without either, an answer field under the keyboard stays
+// there.
+var phoneLayoutKeyboardHeightRe = regexp.MustCompile(`"data-testid":\s*"mobile-layout"[^;]{0,400}?\{height:\s*` + "`" + `\$\{[a-zA-Z0-9_$]+\}px` + "`")
+var pageHeldAtTopRe = regexp.MustCompile(`window\.scrollY>0\s*\|\|\s*(?:[a-zA-Z0-9_$]+\.offsetLeft>0\s*\|\|\s*)?[a-zA-Z0-9_$]+\.offsetTop>0\)\s*&&\s*window\.scrollTo\(0,\s*0\)`)
+
 var rowSizedInCqhRe = regexp.MustCompile(`minHeight:[^{}]{0,80}cqh|return` + "`" + `calc\(\d+cqh`)
 
 func regexpFindSubmatch(re *regexp.Regexp, body []byte) [][]byte {
@@ -119,6 +125,9 @@ func TestAnchorsMatchLiveBundle(t *testing.T) {
 	}
 	if !bytes.Contains(mainJS, []byte("agent-input-box")) {
 		t.Error("the bundle no longer has agent-input-box; keyboard-detect may stop working")
+	}
+	if !regexpMatch(phoneLayoutKeyboardHeightRe, mainJS) || !regexpMatch(pageHeldAtTopRe, mainJS) {
+		t.Error("the bundle no longer sizes the phone layout to the keyboard and holds the page at the top; keyboard-detect's question mode may leave an answer field under the keyboard")
 	}
 	// safe-area-insets finds the element around a prompt by its classes, and nothing else says when they change: 2.29
 	// gave the conversation's one pb-4 for pb-2, and the prompt sat in the home indicator's area on a phone and kept

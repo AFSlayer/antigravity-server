@@ -2098,9 +2098,10 @@ div.user-input-buttons-container > * {
 
   /* Question mode: while a question popup or interaction is active, html and body are released
      (position: static, overflow-y: auto) and the keyboard script leaves the shell alone. While the
-     keyboard is up on a phone, the shell then takes the visual viewport's height from --agy-q-height,
-     as Antigravity's own layout does, because the bundle puts the page back at the top whenever
-     Safari pans it to a field under the keyboard. */
+     keyboard is up in the phone layout, the shell then takes the visual viewport's height from
+     --agy-q-height, as Antigravity's own layout does, because the bundle puts the page back at the
+     top whenever Safari pans it to a field under the keyboard. The wider layout an iPad or an iPhone
+     on its side gets keeps the full height here, as before. */
   html.agy-has-question,
   body.agy-has-question,
   html:has(body.agy-has-question),
@@ -2449,16 +2450,17 @@ const keyboardDetect = `<script id="agy-keyboard-detect">
   }
 
   // On a touch screen Antigravity sizes its layout to the visual viewport while the keyboard is up and puts the page
-  // back at the top whenever Safari pans it, so a field under the keyboard flickers between the two on every key. It
-  // does so in the phone layout (mobile-layout) and in the one an iPad or an iPhone on its side gets (agy-shell).
-  // Question mode, which otherwise leaves the layout to the page, sizes either shell the same way, by the same test and
-  // to the same height. A bundle with neither shell keeps the full height.
+  // back at the top whenever Safari pans it, so a field under the keyboard flickers between the two on every key.
+  // Question mode, which otherwise leaves the layout to the page, sizes the phone layout's shell the same way, by the
+  // bundle's test and to the same height, as checked on an iPhone. The wider layout an iPad or an iPhone on its side
+  // gets (agy-shell) is sized and held by the bundle too, but keeps the full height here as before: with a keyboard
+  // up on its side there may be no room left for the answer, and that has not been seen on a device.
   function questionHeight() {
     var de = document.documentElement;
     var h = 0;
     if (hasActiveQuestion && vv.height > 0 && Math.abs((vv.scale || 1) - 1) <= 0.01 &&
         vv.height < Math.max(de.clientHeight || 0, window.innerHeight || 0, vv.height + (vv.offsetTop || 0)) - 1 &&
-        document.querySelector('[data-testid="mobile-layout"], div.agy-shell')) {
+        document.querySelector('[data-testid="mobile-layout"]')) {
       h = vv.height;
     }
     if (h > 0) de.style.setProperty("--agy-q-height", h + "px");
@@ -4531,6 +4533,7 @@ const mobileDebug = `<script id="agy-debug">
       "dst=" + de.scrollTop,
       "sy=" + n(window.scrollY),
       "kb=" + (de.style.getPropertyValue("--agy-bottom") || "-"),
+      "qh=" + (de.style.getPropertyValue("--agy-q-height") || "-"),
       "outer=" + all(OUTER).length + ":" + box(one(OUTER)),
       "inner=" + all(INNER).length + ":" + box(one(INNER)),
       "nav=" + box(one('[data-testid="mobile-open-settings"]')),
