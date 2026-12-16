@@ -2096,12 +2096,11 @@ div.user-input-buttons-container > * {
     padding: 0 !important;
   }
 
-  /* Adaptive Dual Mode: When a question popup or interaction is active,
-     restore Google Antigravity original pure mode:
-     - Unfreeze html & body position (position: static, overflow-y: auto)
-     - Allow native layout viewport panning (window.scrollY > 0)
-     - Allow dual scrolling (swipe down entire window + scroll top conversation)
-     - Remove keyboard-height constraints on the question card */
+  /* Question mode: while a question popup or interaction is active, html and body are released
+     (position: static, overflow-y: auto) and the keyboard script leaves the shell alone. While the
+     keyboard is up on a phone, the shell then takes the visual viewport's height from --agy-q-height,
+     as Antigravity's own layout does, because the bundle puts the page back at the top whenever
+     Safari pans it to a field under the keyboard. */
   html.agy-has-question,
   body.agy-has-question,
   html:has(body.agy-has-question),
@@ -2449,15 +2448,18 @@ const keyboardDetect = `<script id="agy-keyboard-detect">
     return !!document.querySelector(QUESTION_SELECTOR);
   }
 
-  // Antigravity sizes its layout to the visual viewport while the keyboard is up and puts the page back at the top
-  // whenever Safari pans it, so a field under the keyboard flickers between the two on every key. Question mode,
-  // which otherwise leaves the layout to the page, sizes the shell the same way, by the same test.
+  // On a phone Antigravity sizes its layout to the visual viewport while the keyboard is up and puts the page back
+  // at the top whenever Safari pans it, so a field under the keyboard flickers between the two on every key. Question
+  // mode, which otherwise leaves the layout to the page, sizes the shell the same way, by the same test and to the
+  // same height. A wider screen, an iPhone on its side or an iPad, gets another layout that neither shrinks nor
+  // keeps the page at the top, and Safari's pan is left to show the field there.
   function questionHeight() {
     var de = document.documentElement;
     var h = 0;
     if (hasActiveQuestion && vv.height > 0 && !isZoomed() &&
-        vv.height < Math.max(de.clientHeight || 0, window.innerHeight || 0, vv.height + (vv.offsetTop || 0)) - 1) {
-      h = Math.round(vv.height);
+        vv.height < Math.max(de.clientHeight || 0, window.innerHeight || 0, vv.height + (vv.offsetTop || 0)) - 1 &&
+        document.querySelector('[data-testid="mobile-layout"]')) {
+      h = vv.height;
     }
     if (h > 0) de.style.setProperty("--agy-q-height", h + "px");
     else de.style.removeProperty("--agy-q-height");
@@ -2467,6 +2469,7 @@ const keyboardDetect = `<script id="agy-keyboard-detect">
     var has = checkQuestionActive();
     if (has === hasActiveQuestion) return;
     hasActiveQuestion = has;
+    questionHeight();
     if (has) {
       checkNearBottom();
       document.body.classList.add("agy-has-question");
@@ -2497,12 +2500,10 @@ const keyboardDetect = `<script id="agy-keyboard-detect">
       }
       document.body.classList.remove("agy-has-question");
       document.documentElement.classList.remove("agy-has-question");
-      questionHeight();
       window.scrollTo(0, 0);
       unpan();
       track(500);
     }
-    if (has) questionHeight();
   }
 
   function finishQuestion() {
@@ -2649,8 +2650,8 @@ const keyboardDetect = `<script id="agy-keyboard-detect">
   // Safari reveals the focused composer by panning the layout viewport, and it
   // reports that pan as a document scroll even here, where the document is fixed
   // and has nothing to scroll.
-  // In Question Mode, unpan is bypassed so native layout panning and swipe-down scrolling
-  // work exactly like original Google Antigravity.
+  // In question mode unpan steps aside: the bundle keeps the page at the top itself, and the
+  // shell is sized by --agy-q-height instead.
   function isZoomed() {
     return vv && (vv.scale || 1) > 1.01;
   }

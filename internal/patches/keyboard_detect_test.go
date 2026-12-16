@@ -556,11 +556,12 @@ process.exit(0);
 	}
 }
 
-// While a question is on screen, Antigravity sizes its layout to the visual viewport with the keyboard up and puts the
-// page back at the top whenever Safari pans it to the answer field. Question mode sizes the shell the same way, so the
-// field sits above the keyboard: the height is the visual viewport's while the keyboard shrinks it, and nothing
-// otherwise, outside question mode, or zoomed in. The composer under the question then drops the home indicator's room,
-// as it does above the keyboard outside question mode.
+// While a question is on screen on a phone, Antigravity sizes its layout to the visual viewport with the keyboard up and
+// puts the page back at the top whenever Safari pans it to the answer field. Question mode sizes the shell the same
+// way, so the field sits above the keyboard: the height is the visual viewport's while the keyboard shrinks it, and
+// nothing otherwise, outside question mode, zoomed in, or in the wider layout an iPhone on its side or an iPad gets.
+// The composer under the question then drops the home indicator's room, as it does above the keyboard outside question
+// mode.
 func TestQuestionModeSizesTheShellToTheKeyboard(t *testing.T) {
 	for _, want := range []string{
 		"\n      height: var(--agy-q-height, 100dvh) !important;",
@@ -581,31 +582,37 @@ func TestQuestionModeSizesTheShellToTheKeyboard(t *testing.T) {
 const assert = require("assert");
 const listeners = { window: {}, document: {}, vv: {} };
 const on = bag => (type, fn) => { (listeners[bag][type] = listeners[bag][type] || []).push(fn); };
-const fire = (bag, type) => { for (const fn of listeners[bag][type] || []) fn({ target: null }); };
+const fire = (bag, type, ev = { target: null }) => { for (const fn of listeners[bag][type] || []) fn(ev); };
 const style = new Map();
 const classes = () => { const s = new Set(); return { add: c => s.add(c), remove: c => s.delete(c), contains: c => s.has(c) }; };
 const docEl = { clientHeight: 812, scrollTop: 0, classList: classes(), style: { setProperty: (k, v) => style.set(k, v), removeProperty: k => style.delete(k), getPropertyValue: k => style.get(k) || "" } };
 const body = { scrollTop: 0, classList: classes() };
 let questionShown = false;
+let phoneLayout = true;
 const question = { tagName: "TEXTAREA", getAttribute: () => "ask-question-writein", closest: () => null };
+const dismiss = { getAttribute: () => "ask-question-dismiss-button" };
+const dismissIcon = { closest: sel => (sel.includes("ask-question-dismiss-button") ? dismiss : null) };
 let observed = null;
-const scrolls = [];
 const vv = { height: 812, offsetTop: 0, scale: 1, addEventListener: on("vv") };
 Object.assign(globalThis, {
   window: globalThis, visualViewport: vv, innerWidth: 390, innerHeight: 812, scrollY: 0, pageYOffset: 0,
   matchMedia: q => ({ matches: q.includes("pointer:coarse") }),
   addEventListener: on("window"),
-  scrollTo: (x, y) => scrolls.push([x, y]),
+  scrollTo: () => {},
   requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}, setTimeout: () => 1,
   localStorage: { getItem: () => null, setItem: () => {} },
   location: { pathname: "/c/1" },
   MutationObserver: class { constructor(cb) { observed = cb; } observe() {} },
   document: {
     documentElement: docEl, body, activeElement: body, addEventListener: on("document"),
-    querySelector: sel => (questionShown && sel.includes("ask-question-writein") ? question : null),
+    querySelector: sel => {
+      if (sel === '[data-testid="mobile-layout"]') return phoneLayout ? {} : null;
+      return questionShown && sel.includes("ask-question-writein") ? question : null;
+    },
   },
 });
-Object.defineProperty(globalThis, "performance", { value: { now: () => 100000 } });
+let now = 100000;
+Object.defineProperty(globalThis, "performance", { value: { now: () => now } });
 `+script+`
 const height = () => style.get("--agy-q-height") || "";
 const keyboard = (h, top = 0) => { vv.height = h; vv.offsetTop = top; fire("vv", "resize"); };
@@ -621,9 +628,10 @@ assert.strictEqual(height(), "", "no keyboard, no height");
 
 keyboard(443);
 assert.strictEqual(height(), "443px", "the keyboard's visual viewport");
-vv.offsetTop = 369;
-fire("vv", "scroll");
+keyboard(443, 369);
 assert.strictEqual(height(), "443px", "a pan keeps it");
+keyboard(443.6);
+assert.strictEqual(height(), "443.6px", "the visual viewport's own height, as the bundle uses it");
 keyboard(812);
 assert.strictEqual(height(), "", "the keyboard closing takes it away");
 
@@ -635,6 +643,13 @@ vv.scale = 1;
 fire("window", "orientationchange");
 assert.strictEqual(height(), "443px");
 
+phoneLayout = false;
+keyboard(200);
+assert.strictEqual(height(), "", "the wider layout is not sized to the keyboard");
+phoneLayout = true;
+keyboard(443);
+assert.strictEqual(height(), "443px");
+
 questionShown = false;
 observed();
 assert.ok(!docEl.classList.contains("agy-has-question"));
@@ -644,5 +659,16 @@ assert.strictEqual(height(), "", "leaving question mode takes it away");
 questionShown = true;
 observed();
 assert.strictEqual(height(), "443px");
+
+// Dismissing the question takes it away at once, while the card is still on screen.
+fire("document", "click", { target: dismissIcon });
+assert.ok(!docEl.classList.contains("agy-has-question"));
+assert.strictEqual(height(), "", "dismissing the question takes it away");
+observed();
+assert.strictEqual(height(), "", "nor does the card still on screen bring it back");
+now += 1000;
+questionShown = false;
+observed();
+assert.strictEqual(height(), "");
 `)
 }
