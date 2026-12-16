@@ -556,12 +556,12 @@ process.exit(0);
 	}
 }
 
-// While a question is on screen on a phone, Antigravity sizes its layout to the visual viewport with the keyboard up and
-// puts the page back at the top whenever Safari pans it to the answer field. Question mode sizes the shell the same
-// way, so the field sits above the keyboard: the height is the visual viewport's while the keyboard shrinks it, and
-// nothing otherwise, outside question mode, zoomed in, or in the wider layout an iPhone on its side or an iPad gets.
-// The composer under the question then drops the home indicator's room, as it does above the keyboard outside question
-// mode.
+// While a question is on screen on a touch screen, Antigravity sizes its layout to the visual viewport with the keyboard
+// up and puts the page back at the top whenever Safari pans it to the answer field, in the phone layout and in the wider
+// one an iPad or an iPhone on its side gets. Question mode sizes the shell the same way, so the field sits above the
+// keyboard: the height is the visual viewport's while the keyboard shrinks it, and nothing otherwise, outside question
+// mode, zoomed in or out, or with neither shell on screen. The composer under the question then drops the home
+// indicator's room, as it does above the keyboard outside question mode.
 func TestQuestionModeSizesTheShellToTheKeyboard(t *testing.T) {
 	for _, want := range []string{
 		"\n      height: var(--agy-q-height, 100dvh) !important;",
@@ -588,7 +588,7 @@ const classes = () => { const s = new Set(); return { add: c => s.add(c), remove
 const docEl = { clientHeight: 812, scrollTop: 0, classList: classes(), style: { setProperty: (k, v) => style.set(k, v), removeProperty: k => style.delete(k), getPropertyValue: k => style.get(k) || "" } };
 const body = { scrollTop: 0, classList: classes() };
 let questionShown = false;
-let phoneLayout = true;
+let shell = "phone";
 const question = { tagName: "TEXTAREA", getAttribute: () => "ask-question-writein", closest: () => null };
 const dismiss = { getAttribute: () => "ask-question-dismiss-button" };
 const dismissIcon = { closest: sel => (sel.includes("ask-question-dismiss-button") ? dismiss : null) };
@@ -606,7 +606,7 @@ Object.assign(globalThis, {
   document: {
     documentElement: docEl, body, activeElement: body, addEventListener: on("document"),
     querySelector: sel => {
-      if (sel === '[data-testid="mobile-layout"]') return phoneLayout ? {} : null;
+      if (sel === '[data-testid="mobile-layout"], div.agy-shell') return shell ? {} : null;
       return questionShown && sel.includes("ask-question-writein") ? question : null;
     },
   },
@@ -639,14 +639,20 @@ keyboard(443);
 vv.scale = 2;
 fire("window", "resize");
 assert.strictEqual(height(), "", "not while zoomed in");
+vv.scale = 0.9;
+fire("window", "resize");
+assert.strictEqual(height(), "", "nor zoomed out");
 vv.scale = 1;
 fire("window", "orientationchange");
 assert.strictEqual(height(), "443px");
 
-phoneLayout = false;
+shell = "wide";
 keyboard(200);
-assert.strictEqual(height(), "", "the wider layout is not sized to the keyboard");
-phoneLayout = true;
+assert.strictEqual(height(), "200px", "the wider layout is sized to the keyboard as well");
+shell = null;
+keyboard(443);
+assert.strictEqual(height(), "", "with neither shell, the full height stays");
+shell = "phone";
 keyboard(443);
 assert.strictEqual(height(), "443px");
 

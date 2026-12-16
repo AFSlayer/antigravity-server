@@ -2211,7 +2211,7 @@ div.user-input-buttons-container > * {
       overflow-anchor: auto !important;
     }
 
-    /* Dual Mode Overrides: Restore relative flow and viewport bounds when question is active */
+    /* Question mode: restore relative flow and viewport bounds when a question is active */
     body.agy-has-question .relative.w-screen.h-\[100dvh\],
     body:has([data-testid="ask-question-header-text"]) .relative.w-screen.h-\[100dvh\],
     body:has([data-testid="interaction-continue-button"]) .relative.w-screen.h-\[100dvh\],
@@ -2338,7 +2338,7 @@ div.user-input-buttons-container > * {
       bottom: calc(0.75rem + var(--agy-bottom, 0px)) !important;
     }
 
-    /* Dual Mode: Release drawer popup bounds in question mode */
+    /* Question mode: release drawer popup bounds */
     body.agy-has-question div.fixed.inset-0:has(> .aux-drawer-popup),
     body.agy-has-question div.fixed.inset-0:has(.aux-drawer-popup),
     body:has([data-testid="ask-question-header-text"]) div.fixed.inset-0:has(> .aux-drawer-popup),
@@ -2448,17 +2448,17 @@ const keyboardDetect = `<script id="agy-keyboard-detect">
     return !!document.querySelector(QUESTION_SELECTOR);
   }
 
-  // On a phone Antigravity sizes its layout to the visual viewport while the keyboard is up and puts the page back
-  // at the top whenever Safari pans it, so a field under the keyboard flickers between the two on every key. Question
-  // mode, which otherwise leaves the layout to the page, sizes the shell the same way, by the same test and to the
-  // same height. A wider screen, an iPhone on its side or an iPad, gets another layout that neither shrinks nor
-  // keeps the page at the top, and Safari's pan is left to show the field there.
+  // On a touch screen Antigravity sizes its layout to the visual viewport while the keyboard is up and puts the page
+  // back at the top whenever Safari pans it, so a field under the keyboard flickers between the two on every key. It
+  // does so in the phone layout (mobile-layout) and in the one an iPad or an iPhone on its side gets (agy-shell).
+  // Question mode, which otherwise leaves the layout to the page, sizes either shell the same way, by the same test and
+  // to the same height. A bundle with neither shell keeps the full height.
   function questionHeight() {
     var de = document.documentElement;
     var h = 0;
-    if (hasActiveQuestion && vv.height > 0 && !isZoomed() &&
+    if (hasActiveQuestion && vv.height > 0 && Math.abs((vv.scale || 1) - 1) <= 0.01 &&
         vv.height < Math.max(de.clientHeight || 0, window.innerHeight || 0, vv.height + (vv.offsetTop || 0)) - 1 &&
-        document.querySelector('[data-testid="mobile-layout"]')) {
+        document.querySelector('[data-testid="mobile-layout"], div.agy-shell')) {
       h = vv.height;
     }
     if (h > 0) de.style.setProperty("--agy-q-height", h + "px");
