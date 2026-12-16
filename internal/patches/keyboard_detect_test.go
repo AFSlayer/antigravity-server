@@ -656,6 +656,14 @@ shell = "phone";
 keyboard(443);
 assert.strictEqual(height(), "443px");
 
+// Turning the phone swaps the layout after the resize: the height follows the layout when it comes.
+shell = "wide";
+observed();
+assert.strictEqual(height(), "", "the wider layout that comes after a turn drops it");
+shell = "phone";
+observed();
+assert.strictEqual(height(), "443px", "the phone layout that comes after a turn gets it back");
+
 questionShown = false;
 observed();
 assert.ok(!docEl.classList.contains("agy-has-question"));

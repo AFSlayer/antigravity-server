@@ -2463,7 +2463,9 @@ const keyboardDetect = `<script id="agy-keyboard-detect">
         document.querySelector('[data-testid="mobile-layout"]')) {
       h = vv.height;
     }
-    if (h > 0) de.style.setProperty("--agy-q-height", h + "px");
+    var want = h > 0 ? h + "px" : "";
+    if (de.style.getPropertyValue("--agy-q-height") === want) return;
+    if (want) de.style.setProperty("--agy-q-height", want);
     else de.style.removeProperty("--agy-q-height");
   }
 
@@ -3221,6 +3223,8 @@ const keyboardDetect = `<script id="agy-keyboard-detect">
   var lastQuestionModalSeen = false;
   var modalObserver = new MutationObserver(function () {
     updateQuestionState();
+    // A turned phone gets its other layout half a second after the resize, so the height follows the layout too.
+    if (hasActiveQuestion) questionHeight();
     attachScrollerGuard();
     handleScrollerMutation();
     var hasModal = hasActiveQuestion;
