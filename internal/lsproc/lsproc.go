@@ -30,12 +30,25 @@ type Instance struct {
 	PID       int
 	Port      int
 	CSRFToken string
+	// Scheme is how the port serves: "https" up to Antigravity 2.41, whose
+	// server serves the web UI on a port of its own over HTTPS, and "http"
+	// since 2.42, which listens on one plain HTTP port. Empty means https.
+	Scheme string
 }
 
-// BaseURL is the local HTTPS origin the instance serves. Its certificate is
-// self-signed, so callers must skip verification.
+// URLScheme is the instance's scheme, https unless it was found serving plain
+// HTTP.
+func (i *Instance) URLScheme() string {
+	if i.Scheme == "" {
+		return "https"
+	}
+	return i.Scheme
+}
+
+// BaseURL is the local origin the instance serves. Over HTTPS its certificate
+// is self-signed, so callers must skip verification.
 func (i *Instance) BaseURL() string {
-	return fmt.Sprintf("https://127.0.0.1:%d", i.Port)
+	return fmt.Sprintf("%s://127.0.0.1:%d", i.URLScheme(), i.Port)
 }
 
 type process struct {
@@ -123,7 +136,9 @@ func Find() (*Instance, error) {
 
 // FindMatching returns the first standalone language server satisfying filter
 // that answers with the web UI. A process may listen on several ports, only one
-// of which serves the bundle, so each is probed.
+// of which serves the bundle, so each is probed: over HTTPS first, as every
+// release up to 2.41 serves it there and also has a plain HTTP port, and over
+// plain HTTP only when no port answers over HTTPS, as since 2.42.
 func FindMatching(filter Filter) (*Instance, error) {
 	procs, err := standaloneProcesses()
 	if err != nil {
@@ -139,9 +154,11 @@ func FindMatching(filter Filter) (*Instance, error) {
 		if err != nil {
 			continue
 		}
-		for _, port := range ports {
-			if servesWebUI(port) {
-				return &Instance{PID: p.pid, Port: port, CSRFToken: csrfFromCmdline(p.cmdline)}, nil
+		for _, scheme := range []string{"https", "http"} {
+			for _, port := range ports {
+				if servesWebUI(scheme, port) {
+					return &Instance{PID: p.pid, Port: port, CSRFToken: csrfFromCmdline(p.cmdline), Scheme: scheme}, nil
+				}
 			}
 		}
 	}
@@ -156,8 +173,8 @@ var probeClient = &http.Client{
 	},
 }
 
-func servesWebUI(port int) bool {
-	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("https://127.0.0.1:%d/", port), nil)
+func servesWebUI(scheme string, port int) bool {
+	req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s://127.0.0.1:%d/", scheme, port), nil)
 	if err != nil {
 		return false
 	}

@@ -26,9 +26,10 @@ var findBarInputRe = regexp.MustCompile(`"input",\s*\{[^{}]*"aria-label":\s*"Fin
 // userMessageButtonsOnTouchRe and autoscrollPhysicalDistanceRe match what 2.31 does itself in place of
 // mobile-user-message-actions and autoscroll-distance-fix: user message buttons that only hide where the screen can
 // hover, in their container up to 2.32 and in user-message-actions since 2.33, where 2.35 puts the classes of an inline
-// layout before them, and a hook that measures the distance to the bottom from the position.
+// layout before them, and a hook that measures the distance to the bottom from the position. Since 2.42 the hook reads
+// the height into a name first and works the position out from the distance with a function.
 var userMessageButtonsOnTouchRe = regexp.MustCompile(`(?:user-input-buttons-container[^"]*"|"data-testid":\s*"user-message-actions"[^;]{0,800}?)\s*,\s*"can-hover:opacity-0 can-hover:pointer-events-none`)
-var autoscrollPhysicalDistanceRe = regexp.MustCompile(`=Math\.max\(0,\s*[a-zA-Z0-9_$]+\.scrollHeight-[a-zA-Z0-9_$]+\.clientHeight\),\s*[a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+-[a-zA-Z0-9_$]+<=[a-zA-Z0-9_$]+,`)
+var autoscrollPhysicalDistanceRe = regexp.MustCompile(`=Math\.max\(0,\s*[a-zA-Z0-9_$]+\.scrollHeight-(?:[a-zA-Z0-9_$]+\.clientHeight|[a-zA-Z0-9_$]+)\),\s*(?:[a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+\),\s*)?[a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+-[a-zA-Z0-9_$]+<=[a-zA-Z0-9_$]+,`)
 
 // viewportInnerRe matches the one element the bundle puts inside the conversation's viewport, which is the first thing
 // it creates there. On iOS scroll-input-tracker keeps room above the rows as padding on it.

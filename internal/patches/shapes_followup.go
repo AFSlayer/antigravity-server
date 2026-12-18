@@ -1,6 +1,9 @@
 package patches
 
-import "regexp"
+import (
+	"bytes"
+	"regexp"
+)
 
 // The function that picks the RPC transport, in each form it has had, sharing its head so that a search starts from
 // "function". Up to 2.22 it returns whether to use the WebSocket; 2.23 to 2.34 return "off", "explicit" or "hub"; 2.35
@@ -78,7 +81,19 @@ var websocketTransport = func() (s struct {
 // websocketTransportIsKnown says whether a match reads the wsTransport parameter from the same URLSearchParams it read
 // useWebSocket from, and the one name it read that into in every place. The 2.38 form reads the query string it is
 // handed, into the same name, and only that form has a parameter.
+// Since 2.42 the bundle uses the WebSocket unless the page asks for useWebSocket=false, and on https wraps it in a
+// transport that moves every later call to fetch streaming for good once a first dial fails or takes longer than its
+// timeout, which is the fallback the older forms are patched away from. The form is the choice between the two: the
+// page's scheme, the wrapper with the socket, the fetch transport and the page's options, or the socket alone; then
+// the fetch transport the page uses when it does not use the socket.
+var websocketTransport242 = `(?P<w42head>[a-zA-Z0-9_$]+=)(?P<w42https>[a-zA-Z0-9_$]+)\?new\s+[a-zA-Z0-9_$]+\(\s*(?P<w42ws>[a-zA-Z0-9_$]+)\s*,\s*` +
+	`(?P<w42fetch>[a-zA-Z0-9_$]+)\(\)\s*,\s*[a-zA-Z0-9_$]+\.onWebSocketFallback\s*\)\s*:\s*(?P<w42ws2>[a-zA-Z0-9_$]+)` +
+	`(?P<w42tail>\}\s*else\s+[a-zA-Z0-9_$]+\s*=\s*(?P<w42fetch2>[a-zA-Z0-9_$]+)\(\))`
+
 func websocketTransportIsKnown(g [][]byte) bool {
+	if name := func(n string) []byte { return g[websocketTransportDefaultRe.SubexpIndex(n)] }; name("w42head") != nil {
+		return bytes.Equal(name("w42ws"), name("w42ws2")) && bytes.Equal(name("w42fetch"), name("w42fetch2"))
+	}
 	if !sameNames(g, websocketTransport.names) {
 		return false
 	}
@@ -99,6 +114,11 @@ func websocketTransportIsKnown(g [][]byte) bool {
 }
 
 func renderWebsocketTransport(g [][]byte) string {
+	if name := func(n string) string { return string(g[websocketTransportDefaultRe.SubexpIndex(n)]) }; name("w42head") != "" {
+		// The socket alone, with wsTransport=1 still turning it off, as in the older forms.
+		return name("w42head") + `new URLSearchParams(window.location.search).get("wsTransport")==="1"?` + name("w42fetch") + `():` +
+			name("w42ws") + name("w42tail")
+	}
 	head := `function ` + string(g[websocketTransport.name]) + `(){`
 	switch {
 	case g[websocketTransport.handed] != nil:

@@ -37,7 +37,10 @@ type ReportFunc func(target patches.Target, report patches.Report)
 
 // Options configures a Proxy.
 type Options struct {
-	TargetPort      int
+	TargetPort int
+	// TargetScheme is how the language server serves on TargetPort, "https" or,
+	// since Antigravity 2.42, "http". Empty means https.
+	TargetScheme    string
 	TargetCSRFToken string
 	// ForbiddenPorts lists local listener ports (such as the public HTTP port
 	// and loopback control panel port) that sidecar routing must never dial.
@@ -107,7 +110,7 @@ type Proxy struct {
 
 // New builds a Proxy targeting the language server on opts.TargetPort.
 func New(opts Options) (*Proxy, error) {
-	target, err := url.Parse(fmt.Sprintf("https://127.0.0.1:%d", opts.TargetPort))
+	target, err := url.Parse(fmt.Sprintf("%s://127.0.0.1:%d", opts.targetScheme(), opts.TargetPort))
 	if err != nil {
 		return nil, err
 	}
@@ -714,4 +717,12 @@ func errorHandler(w http.ResponseWriter, r *http.Request, err error) {
 
 	w.WriteHeader(http.StatusBadGateway)
 	_, _ = w.Write([]byte("Antigravity is not reachable. Is the language server still running?"))
+}
+
+// targetScheme is the language server's scheme, https unless the options say it serves plain HTTP.
+func (o Options) targetScheme() string {
+	if o.TargetScheme == "http" {
+		return "http"
+	}
+	return "https"
 }

@@ -354,7 +354,7 @@ func (p *Proxy) dialUpstreamWebSocket(r *http.Request) (*websocket.Conn, error) 
 		header[name] = append([]string(nil), values...)
 	}
 	header.Del("X-Original-Origin")
-	header.Set("Origin", "https://"+target)
+	header.Set("Origin", p.opts.targetScheme()+"://"+target)
 	if orig := r.Header.Get("Origin"); orig != "" {
 		header.Set("X-Original-Origin", orig)
 	}
@@ -381,7 +381,11 @@ func (p *Proxy) dialUpstreamWebSocket(r *http.Request) (*websocket.Conn, error) 
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 
-	conn, _, err := websocket.Dial(ctx, "wss://"+target+r.URL.RequestURI(), &websocket.DialOptions{
+	ws := "wss://"
+	if p.opts.targetScheme() == "http" {
+		ws = "ws://"
+	}
+	conn, _, err := websocket.Dial(ctx, ws+target+r.URL.RequestURI(), &websocket.DialOptions{
 		HTTPClient:      &http.Client{Transport: p.transport},
 		HTTPHeader:      header,
 		Subprotocols:    subprotocols,
