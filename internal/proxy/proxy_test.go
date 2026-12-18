@@ -1744,3 +1744,58 @@ func TestProxyPassthroughWebSocketPreventsFalseIdleAndRequiresOrigin(t *testing.
 		t.Fatal("expected IsIdle(0) == true after pass-through WebSocket closed")
 	}
 }
+
+// Since Antigravity 2.42 the language server listens on one plain HTTP port. The proxy serves the page and relays the
+// WebSocket to it over HTTP, with the Origin the server expects for that scheme.
+func TestProxyServesAPlainHTTPLanguageServer(t *testing.T) {
+	var origins []string
+	var mu sync.Mutex
+	mux := http.NewServeMux()
+	mux.HandleFunc("/main.js", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript")
+		_, _ = w.Write([]byte(stubBundle))
+	})
+	mux.HandleFunc("/connect-websocket", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		origins = append(origins, r.Header.Get("Origin"))
+		mu.Unlock()
+		c, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true, CompressionMode: websocket.CompressionDisabled})
+		if err != nil {
+			return
+		}
+		defer c.CloseNow()
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if _, data, err := c.Read(ctx); err == nil {
+			_ = c.Write(ctx, websocket.MessageText, append([]byte("echo:"), data...))
+		}
+	})
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(indexHTML))
+	})
+	server := httptest.NewServer(mux)
+	t.Cleanup(server.Close)
+	front, _ := newTestProxyWith(t, server, func(o *Options) { o.TargetScheme = "http" })
+
+	page := get(t, front.URL, "/", "text/html")
+	body, _ := io.ReadAll(page.Body)
+	if page.StatusCode != http.StatusOK || !strings.Contains(string(body), `<div id="root">`) {
+		t.Fatalf("page over http: %d %s", page.StatusCode, body)
+	}
+
+	c, _ := dialRelay(t, front, nil)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := c.Write(ctx, websocket.MessageText, []byte("ping")); err != nil {
+		t.Fatal(err)
+	}
+	if got := string(readMessage(t, c)); got != "echo:ping" {
+		t.Errorf("relay over http: got %q", got)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(origins) != 1 || origins[0] != "http://127.0.0.1:"+strconv.Itoa(upstreamPort(t, server)) {
+		t.Errorf("the socket's Origin is %q, want the server's own http origin", origins)
+	}
+}

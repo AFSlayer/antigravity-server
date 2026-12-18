@@ -364,6 +364,7 @@ func (r *runner) start(runCtx context.Context) error {
 
 	p, err := proxy.New(proxy.Options{
 		TargetPort:      instance.Port,
+		TargetScheme:    instance.URLScheme(),
 		TargetCSRFToken: instance.CSRFToken,
 		ForbiddenPorts:  forbiddenPorts,
 		PublicURL:       r.cfg.PublicURL,

@@ -12,7 +12,9 @@ package patches
 // added here leave that status as it is: they ask again in a moment, and the decision clears it once it no longer
 // waits for the tracker, so what is shown of a finished load stays for that moment longer. Since 2.40 a run while the
 // page is hidden does not wait, with the name «hidden» negated before the check; the waits added here do not hold
-// such a run either.
+// such a run either. Since 2.42 the start of the new window is read earlier, before the bundle's own hold on a trim,
+// and whether it grows is a statement of its own: «start0» and «next0» are that first read where it is in the
+// statement, which pagingTrimWaitsIsKnown holds to «start» and «next».
 var pagingTrimWaits234 = func() (s struct {
 	pattern string
 	names   map[string][]int
@@ -20,7 +22,11 @@ var pagingTrimWaits234 = func() (s struct {
 }) {
 	b := shapeBuilder{groups: pagingTrimWaitsGroups}
 	s.upTo = b.open()
-	b.code(`var «start»=«next».startIndex,«grows»=«start»<«now».startIndex;if(`)
+	b.code(`var`)
+	b.raw(`\s+(?:`)
+	b.code(`«start0»=«next0».startIndex,`)
+	b.raw(`\s*)?`)
+	b.code(`«grows»=«start»<«now».startIndex;if(`)
 	b.raw(`(?:\s*`)
 	b.code(`!«hidden»&&`)
 	b.raw(`)?\s*`)
@@ -46,6 +52,9 @@ func pagingTrimWaitsIsKnown(g [][]byte) bool {
 		return false
 	}
 	at := func(role string) []byte { return g[pagingTrimWaits234.names[role][0]] }
+	if at("start0") != nil && (string(at("start0")) != string(at("start")) || string(at("next0")) != string(at("next"))) {
+		return false
+	}
 	if at("settle") == nil {
 		return true
 	}
@@ -70,7 +79,9 @@ func renderPagingTrimWaits234(g [][]byte) string {
 
 // The component's update: it finds the row to keep, by the element or else by its id, and then moves the position.
 // The move is handed to the scroll tracker as before, and the component's own state for it is cleared, so what it
-// would have kept for a later move is the tracker's to make up.
+// would have kept for a later move is the tracker's to make up. Since 2.42 the move first adds what it kept, and does
+// nothing under half a pixel; its names are roles of their own with 42 on the end, which pagingRowsKeptIsKnown holds to
+// those of the find.
 var pagingRowsKept234 = func() (s struct {
 	pattern           string
 	names             map[string][]int
@@ -88,7 +99,11 @@ var pagingRowsKept234 = func() (s struct {
 	b.code(`;for(var «f» of «c»){if(«f».element.isConnected){var «g»={anchor:«f»,element:«f».element};break «label»}if(«f».id!==null&&«d»){if(!«g»){«g»=new Map;for(var «h» of «b»()){«c»=«d»(«h»);if(«c»===null||«g».has(«c»))continue;let{width:«w»,height:«ht»}=«h».getBoundingClientRect();«w»===0&&«ht»===0||«g».set(«c»,«h»)}}if(«c»=«g».get(«f».id)){«g»={anchor:«f»,element:«c»};break «label»}}}«g»=null}`)
 	b.close()
 	s.move = b.open()
+	b.raw(`(?:`)
 	b.code(`«g»?(«f»=«g».element.getBoundingClientRect().top-«a».getBoundingClientRect().top-«g».anchor.offset,«g»=«a».scrollTop,«f»=«g»+«f»+this.clampedDelta,«h»=Math.max(0,«f»),Math.abs(«h»-«g»)>=.5&&(«a».scrollTop=«h»),«h»=«a».scrollTop,«h»!==«g»&&«marks».set(«a»,{targetTop:«h»,markedAt:performance.now()}),«f»<-.5?(this.clampedDelta=«f»-«h»,this.clampedAtScrollTop=«h»,this.listeningViewport!==«a»&&(this.listeningViewport&&this.listeningViewport.removeEventListener("scroll",this.handleViewportScroll),«a».addEventListener("scroll",this.handleViewportScroll,{passive:!0}),this.listeningViewport=«a»)):«reset»(this)):«reset»(this)`)
+	b.raw(`|`)
+	b.code(`«g42»?(«g42»=«g42».element.getBoundingClientRect().top-«a42».getBoundingClientRect().top-«g42».anchor.offset+this.clampedDelta,Math.abs(«g42»)<.5?«reset42»(this):(«f42»=«a42».scrollTop,«h42»=Math.max(0,«f42»+«g42»),Math.abs(«h42»-«f42»)>=.5&&(«a42».scrollTop=«h42»),«h42»=«a42».scrollTop,«h42»!==«f42»&&«marks42».set(«a42»,{targetTop:«h42»,markedAt:performance.now()}),«g42»=Math.max(0,«f42»)+«g42»,«g42»<-.5?(this.clampedDelta=«g42»-«h42»,this.clampedAtScrollTop=«h42»,this.listeningViewport!==«a42»&&(this.listeningViewport&&this.listeningViewport.removeEventListener("scroll",this.handleViewportScroll),«a42».addEventListener("scroll",this.handleViewportScroll,{passive:!0}),this.listeningViewport=«a42»)):«reset42»(this))):«reset42»(this)`)
+	b.raw(`)`)
 	b.close()
 	b.code(`}}`)
 	s.pattern, s.names = b.String(), b.names
@@ -98,9 +113,35 @@ var pagingRowsKept234 = func() (s struct {
 // pagingRowsKeptGroups is the number of groups in the forms before 2.34.
 const pagingRowsKeptGroups = 4
 
+// pagingRowsKeptIsKnown says whether a match is the component's update: every role one name, and in the 2.42 move
+// the names of the find.
+func pagingRowsKeptIsKnown(g [][]byte) bool {
+	names := map[string][]int{}
+	for role, at := range pagingRowsKept234.names {
+		for _, i := range at {
+			if g[i] != nil {
+				names[role] = append(names[role], i)
+			}
+		}
+	}
+	if !sameNames(g, names) {
+		return false
+	}
+	at := func(role string) []byte {
+		if len(names[role]) == 0 {
+			return nil
+		}
+		return g[names[role][0]]
+	}
+	return at("g42") == nil || string(at("g42")) == string(at("g")) && string(at("a42")) == string(at("a"))
+}
+
 func renderPagingRowsKept234(g [][]byte) string {
 	name := func(role string) string { return string(g[pagingRowsKept234.names[role][0]]) }
 	a, row, reset := name("a"), name("g"), name("reset")
+	if reset == "" {
+		reset = name("reset42")
+	}
 	return string(g[pagingRowsKept234.start]) +
 		`window.__agyKeepRows&&window.__agyRowsDrawn?.(this.props.viewportRef.current,this.props.getAnchorCandidates);` +
 		string(g[pagingRowsKept234.find]) +

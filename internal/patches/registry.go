@@ -14,9 +14,10 @@ var (
 
 	signInButtonRe = regexp.MustCompile(`onClick:\(\)=>[\r\n\s]*(?:\{[\r\n\s]*(?:\w+\(\);[\r\n\s]*)?\w+\.showLoginFlow\(\)[\r\n\s]*\}|\w+\.showLoginFlow\(\))`)
 
-	authServiceLoginRedirectRe     = regexp.MustCompile(`async loginWithRedirect\(([a-zA-Z0-9_$]+)\)\{`)
-	authServiceShowLoginFlowRe     = regexp.MustCompile(`async showLoginFlow\(\)\{`)
-	authServiceStubLoginRedirectRe = regexp.MustCompile(`loginWithRedirect:async\(\)=>\{console\.log\("\[AuthService\] loginWithRedirect"\)\},showLoginFlow:async\(\)=>\{console\.log\("\[AuthService\] showLoginFlow"\)\}`)
+	authServiceLoginRedirectRe = regexp.MustCompile(`async loginWithRedirect\(([a-zA-Z0-9_$]+)\)\{`)
+	authServiceShowLoginFlowRe = regexp.MustCompile(`async showLoginFlow\(\)\{`)
+	// 2.42 breaks the line after the first method.
+	authServiceStubLoginRedirectRe = regexp.MustCompile(`loginWithRedirect:async\(\)=>\{console\.log\("\[AuthService\] loginWithRedirect"\)\},\s*showLoginFlow:async\(\)=>\{console\.log\("\[AuthService\] showLoginFlow"\)\}`)
 
 	skipOnboardingRe = regexp.MustCompile(`c\.hasOnboardingScreens&&[a-zA-Z0-9_$]+!==2&&(?:\((?:[a-zA-Z0-9_$]+\(\),)+[a-zA-Z0-9_$]+\(\{to:"/onboarding",(?:search:[a-zA-Z0-9_$]+,)?replace:!0,throw:!0\}\)\)|[a-zA-Z0-9_$]+\(\{to:"/onboarding",(?:search:[a-zA-Z0-9_$]+,)?replace:!0,throw:!0\}\))`)
 
@@ -25,8 +26,11 @@ var (
 	mobileProjectHeaderActionsRe = regexp.MustCompile(`className:\s*([a-zA-Z0-9_$]+)\(\s*"absolute right-1 top-0 flex h-full items-center gap-1"\s*,\s*([a-zA-Z0-9_$]+)\s*\|\|\s*([a-zA-Z0-9_$]+)\s*\?\s*"opacity-100"\s*:\s*"opacity-0 group-hover\/header:opacity-100 group-focus-within\/header:opacity-100"\s*\)` +
 		// 2.38 sets the gap apart and has a compact layout whose actions show without hover; groups 4 to 8 are that form's.
 		`|className:\s*([a-zA-Z0-9_$]+)\(\s*"absolute right-1 top-0 flex h-full items-center"\s*,\s*([a-zA-Z0-9_$]+\s*\?\s*"gap-0\.5"\s*:\s*"gap-1")\s*,\s*([a-zA-Z0-9_$]+)\s*\|\|\s*([a-zA-Z0-9_$]+)\s*\?\s*"opacity-100"\s*:\s*([a-zA-Z0-9_$]+\s*\?\s*[a-zA-Z0-9_$]+\(\s*"[^"]*"\s*,\s*"[^"]*"\s*\)\s*:\s*"opacity-0 group-hover\/header:opacity-100 group-focus-within\/header:opacity-100")\s*\)`)
-	mobileProjectKebabMenuRe            = regexp.MustCompile(`,([a-zA-Z0-9_$]+)=\(0,([a-zA-Z0-9_$]+)\.useContext\)\(([a-zA-Z0-9_$]+)\),([a-zA-Z0-9_$]+)=[a-zA-Z0-9_$]+\(\)&&[a-zA-Z0-9_$]+!==null,|(function [a-zA-Z0-9_$]+\(a\)\{var \{isOpen:b,onOpenChange:c,ariaLabel:[de],sortMode:f,onSortModeChange:g,size:h="icon"(?:,surface:[a-zA-Z0-9_$]+="[a-z]+")?\}=a;a=[a-zA-Z0-9_$]+\(a\);(?:var ([a-zA-Z0-9_$]+)=[a-zA-Z0-9_$]+\(\)(?:,[a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]*\))*;)?return )([a-zA-Z0-9_$]+)(\(\))?\|\|(a\.length===0&&!g\?null:)`)
-	mobileProjectAddClickCloseSidebarRe = regexp.MustCompile(`onClick:([a-zA-Z0-9_$]+)=>[\r\n\s]*\{([a-zA-Z0-9_$]+)\.stopPropagation\(\);([a-zA-Z0-9_$]+)\([a-zA-Z0-9_$]+\)\|\|\([a-zA-Z0-9_$]+\.preventDefault\(\),([a-zA-Z0-9_$]+)\([a-zA-Z0-9_$]+\)\)\}`)
+	// 2.42 takes the sort into the items the menu works out and asks whether there are any; its touch check is group 7,
+	// after which the name the return goes by, the call and the rest are groups 8 to 10.
+	mobileProjectKebabMenuRe = regexp.MustCompile(`,([a-zA-Z0-9_$]+)=\(0,([a-zA-Z0-9_$]+)\.useContext\)\(([a-zA-Z0-9_$]+)\),([a-zA-Z0-9_$]+)=[a-zA-Z0-9_$]+\(\)&&[a-zA-Z0-9_$]+!==null,|(function [a-zA-Z0-9_$]+\(a\)\{var \{isOpen:b,onOpenChange:c,ariaLabel:(?:[de],sortMode:f,onSortModeChange:g,size:h="icon"(?:,surface:[a-zA-Z0-9_$]+="[a-z]+")?\}=a;a=[a-zA-Z0-9_$]+\(a\);(?:var ([a-zA-Z0-9_$]+)=[a-zA-Z0-9_$]+\(\)(?:,[a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]*\))*;)?|d,size:f="icon",surface:g="sidebar"\}=a,(?P<k42touch>[a-zA-Z0-9_$]+)=[a-zA-Z0-9_$]+\(\),[a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+\(g\);)return )([a-zA-Z0-9_$]+)(\(\))?\|\|(a\.length===0&&!g\?null:|![a-zA-Z0-9_$]+\(a\)\?null:)`)
+	// Since 2.42 the line may break after stopPropagation, and the call is handed the project rather than the event.
+	mobileProjectAddClickCloseSidebarRe = regexp.MustCompile(`onClick:([a-zA-Z0-9_$]+)=>[\r\n\s]*\{([a-zA-Z0-9_$]+)\.stopPropagation\(\);\s*([a-zA-Z0-9_$]+)\([a-zA-Z0-9_$]+\)\|\|\([a-zA-Z0-9_$]+\.preventDefault\(\),([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+)\)\)\}`)
 	mobileProjectSortOrderRe            = regexp.MustCompile(`if\(([a-zA-Z0-9_$]+)\.length===\s*0\)return\s+([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+,([a-zA-Z0-9_$]+),[a-zA-Z0-9_$]+(?:,[a-zA-Z0-9_$]+)?\)\.map\([a-zA-Z0-9_$]+\));`)
 	mobileProjectSettingsExportRe       = regexp.MustCompile(`((?:export\s+)?)function ([a-zA-Z0-9_$]+)\(\)\{(var a=[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\),b=[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\),c=[a-zA-Z0-9_$]+\(\),[de]=[a-zA-Z0-9_$]+\(\),\{logEvent:f\}=[a-zA-Z0-9_$]+\(\),\[g,h\]=)([a-zA-Z0-9_$]+\("main"\))`)
 	// 2.29 to 2.35 in the first form, groups 1 to 14; 2.36 in the second, named. See settings_projects_236.go. Both
@@ -47,8 +51,9 @@ var (
 	mobileUserMessageActionsRe     = regexp.MustCompile(`(className:)"([^"]*?\buser-input-buttons-container\b[^"]*)"`)
 	mobileConversationRowActionsRe = regexp.MustCompile(`className:\s*([a-zA-Z0-9_$]+)\(\s*"((?:agy-row-actions )?(?:absolute top-0 bottom-0 -right-1 pl-6 flex items-center justify-end gap-0\.5 z-10"|flex items-center justify-end gap-0\.5 z-10"\s*,\s*[a-zA-Z0-9_$]+\s*\?\s*"[^"]*"\s*:\s*"absolute top-0 bottom-0 -right-1 pl-6")\s*,(?:\s*!?[a-zA-Z0-9_$]+\s*&&\s*"[^"]*"\s*,)*)\s*([a-zA-Z0-9_$]+(?:\s*\|\|\s*[a-zA-Z0-9_$]+)*)\s*\?\s*"hidden"\s*:\s*([a-zA-Z0-9_$]+(?:\s*\|\|\s*[a-zA-Z0-9_$]+)*)\s*\?\s*"opacity-100"\s*:\s*"((?:[a-z-]+:)?opacity-0 group-hover:opacity-100 [^"]+)"\s*\)`)
 
-	mobileTitlebarDeleteHookRe = regexp.MustCompile(`\{handleArchive:([a-zA-Z0-9_$]+),[\r\n\s]*handleRestore:([a-zA-Z0-9_$]+)((?:,[\r\n\s]*handleMarkAsRead:[a-zA-Z0-9_$]+,[\r\n\s]*handleMarkAsUnread:[a-zA-Z0-9_$]+)?),[\r\n\s]*handlePin:([a-zA-Z0-9_$]+),handleUnpin:([a-zA-Z0-9_$]+),[\r\n\s]*isArchiveSupported:([a-zA-Z0-9_$]+),[\r\n\s]*handleShare:([a-zA-Z0-9_$]+),showShareModal:([a-zA-Z0-9_$]+),[\r\n\s]*shareUrl:([a-zA-Z0-9_$]+),handleCloseShareModal:([a-zA-Z0-9_$]+),[\r\n\s]*onShare:([a-zA-Z0-9_$]+)((?:,\s*handleRename:[a-zA-Z0-9_$]+)?)\}=([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+)\?\?""\)`)
-	mobileTitlebarDeleteMenuRe = regexp.MustCompile(`([a-zA-Z0-9_$]+)\&\&\(([a-zA-Z0-9_$]+)\.push\(\{iconName:"edit",tooltip:("Rename"|[a-zA-Z0-9_$]+),onClick:([a-zA-Z0-9_$]+)\}\)`)
+	// Since 2.42 the minifier may break the line after any of the fields.
+	mobileTitlebarDeleteHookRe = regexp.MustCompile(`\{handleArchive:([a-zA-Z0-9_$]+),\s*handleRestore:([a-zA-Z0-9_$]+)((?:,\s*handleMarkAsRead:[a-zA-Z0-9_$]+,\s*handleMarkAsUnread:[a-zA-Z0-9_$]+)?),\s*handlePin:([a-zA-Z0-9_$]+),\s*handleUnpin:([a-zA-Z0-9_$]+),\s*isArchiveSupported:([a-zA-Z0-9_$]+),\s*handleShare:([a-zA-Z0-9_$]+),\s*showShareModal:([a-zA-Z0-9_$]+),\s*shareUrl:([a-zA-Z0-9_$]+),\s*handleCloseShareModal:([a-zA-Z0-9_$]+),\s*onShare:([a-zA-Z0-9_$]+)((?:,\s*handleRename:[a-zA-Z0-9_$]+)?)\}=([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+)\?\?""\)`)
+	mobileTitlebarDeleteMenuRe = regexp.MustCompile(`([a-zA-Z0-9_$]+)\&\&\(([a-zA-Z0-9_$]+)\.push\(\{iconName:"edit",\s*tooltip:("Rename"|[a-zA-Z0-9_$]+),\s*onClick:([a-zA-Z0-9_$]+)\}\)`)
 	// Since 2.41 the menu translates its labels and declares two callbacks before it returns, and returns early when
 	// there is nothing to show.
 	mobileTitlebarDeleteModalRe = regexp.MustCompile(`([a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+\(\{cascadeId:([a-zA-Z0-9_$]+),paneId:([a-zA-Z0-9_$]+),includeRemoveFromSplit:!1\}\);[\r\n\s]*(?:(?:(?:var\s+)?[a-zA-Z0-9_$]+=[^;{}]{1,200};[\r\n\s]*){0,4}return\s+[a-zA-Z0-9_$]+(?:\.length>0)?(?:\|\|[a-zA-Z0-9_$]+(?:\.length>0)?)+\?` +
@@ -89,8 +94,8 @@ var (
 	// The input hands the picker to the model selector, which draws it at the end of its menu, where the toolbar is on
 	// top and the model selector is shown, and to its own toolbar otherwise. Group 1 is the name that decision goes by,
 	// 2 the rest of it up to its second use, 3 and 5 the names of the decisions the two uses go by, and 4 and 6 the
-	// pickers they hand on: see agentRoutingIsKnown.
-	mobileAgentPickerInModelMenuRe = regexp.MustCompile(`([a-zA-Z0-9_$]+)=\s*[a-zA-Z0-9_$]+===\s*"top"&&\s*(![a-zA-Z0-9_$]+,[\s\S]{1,1000}?[\s\S]{0,400}?footerExtra:\s*([a-zA-Z0-9_$]+)\?\s*([a-zA-Z0-9_$]+):\s*void 0[\s\S]{0,1000}?[\s\S]{0,1000}?[\s\S]{0,1000}?agentSelector:\s*([a-zA-Z0-9_$]+)\?\s*void 0:\s*([a-zA-Z0-9_$]+))`)
+	// pickers they hand on: see agentRoutingIsKnown. 2.41 has 2,896 characters between the two uses and 2.42 3,119.
+	mobileAgentPickerInModelMenuRe = regexp.MustCompile(`([a-zA-Z0-9_$]+)=\s*[a-zA-Z0-9_$]+===\s*"top"&&\s*(![a-zA-Z0-9_$]+,[\s\S]{1,1000}?[\s\S]{0,400}?footerExtra:\s*([a-zA-Z0-9_$]+)\?\s*([a-zA-Z0-9_$]+):\s*void 0[\s\S]{0,1000}?[\s\S]{0,1000}?[\s\S]{0,1000}?[\s\S]{0,400}?agentSelector:\s*([a-zA-Z0-9_$]+)\?\s*void 0:\s*([a-zA-Z0-9_$]+))`)
 	// The input of the phone layout's new conversation screen, which is given no picker.
 	mobileAgentPickerRe = regexp.MustCompile(`(\{conversationId:\s*void 0,\s*isLoading:\s*!1,\s*dropdownPlacement:\s*"top-start",\s*openConversationOptimistically:\s*[a-zA-Z0-9_$]+,\s*showBottomToolbar:\s*!0,\s*aboveContent:\s*[a-zA-Z0-9_$]+\.createElement\(\s*[a-zA-Z0-9_$]+,\s*null\),\s*initialQuery:\s*[a-zA-Z0-9_$]+)(\}\))`)
 
@@ -118,7 +123,8 @@ var (
 	// Since 2.40 the label is worked out into a name before the rows are drawn, so the match starts from a pinned
 	// project row's newChatLabel and onAddClick, whose call is the same start function.
 	// Since 2.41 the rows translate several labels between that row and the list, about 2,200 characters.
-	mobileNewConvoButtonRe = regexp.MustCompile(`((?:"New Conversation in Workspace":\s{0,16}"New Conversation in Project"[\s\S]{1,600}?|newChatLabel:\s{0,16}[a-zA-Z0-9_$]{1,64}\s{0,16},\s{0,16}onAddClick:\s{0,16}[a-zA-Z0-9_$]{1,64}\s{0,16}=>\s{0,16}\{\s{0,16}[a-zA-Z0-9_$]{1,64}\.stopPropagation\(\s{0,16}\))[:;][\r\n\s]{0,16})([a-zA-Z0-9_$]{1,64})(\([a-zA-Z0-9_$]{1,64}\)\}[\s\S]{1,900}?[\s\S]{0,900}?[\s\S]{0,900}?([a-zA-Z0-9_$]{1,64})\.createElement\([a-zA-Z0-9_$]{1,64},\{items:)([a-zA-Z0-9_$]{1,64}(?:\.displayedFlatItems)?)(,\s{0,16}(?:variant:"sidebar",\s{0,16})?surface:)([a-zA-Z0-9_$]{1,64})((?:,\s{0,16}emptyMessage:[^,{}]{1,80})?(?:,\s{0,16}scrollElementRef:[a-zA-Z0-9_$]{1,64},\s{0,16}scrollMargin:[a-zA-Z0-9_$]{1,64})?,\s{0,16}subtitleContext:[a-zA-Z0-9_$]{1,64},\s{0,16}onToggleCollapseSection:[a-zA-Z0-9_$]{1,64},\s{0,16}onToggleSectionHeader:[a-zA-Z0-9_$]{1,64},\s{0,16}onTogglePagination:[a-zA-Z0-9_$]{1,64},\s{0,16}customHeaderRenderer:)([a-zA-Z0-9_$]{1,64})`)
+	// Since 2.42 the row is handed the start function itself, as onAddProject, about 2,600 characters before the list.
+	mobileNewConvoButtonRe = regexp.MustCompile(`((?:"New Conversation in Workspace":\s{0,16}"New Conversation in Project"[\s\S]{1,600}?|newChatLabel:\s{0,16}[a-zA-Z0-9_$]{1,64}\s{0,16},\s{0,16}onAddClick:\s{0,16}[a-zA-Z0-9_$]{1,64}\s{0,16}=>\s{0,16}\{\s{0,16}[a-zA-Z0-9_$]{1,64}\.stopPropagation\(\s{0,16}\)|newChatLabel:\s{0,16}[a-zA-Z0-9_$]{1,64}\s{0,16},\s{0,16}sharedNewChatTooltipId:\s{0,16}[a-zA-Z0-9_$]{1,64}\s{0,16},\s{0,16}onAddProject)[:;][\r\n\s]{0,16})([a-zA-Z0-9_$]{1,64})((?:\([a-zA-Z0-9_$]{1,64}\)\}|,\s{0,16}onToggleCollapse:)[\s\S]{1,900}?[\s\S]{0,900}?[\s\S]{0,900}?[\s\S]{0,400}?([a-zA-Z0-9_$]{1,64})\.createElement\([a-zA-Z0-9_$]{1,64},\{items:)([a-zA-Z0-9_$]{1,64}(?:\.displayedFlatItems)?)(,\s{0,16}(?:variant:"sidebar",\s{0,16})?surface:)([a-zA-Z0-9_$]{1,64})((?:,\s{0,16}emptyMessage:[^,{}]{1,80})?(?:,\s{0,16}scrollElementRef:[a-zA-Z0-9_$]{1,64},\s{0,16}scrollMargin:[a-zA-Z0-9_$]{1,64})?,\s{0,16}subtitleContext:[a-zA-Z0-9_$]{1,64},\s{0,16}onToggleCollapseSection:[a-zA-Z0-9_$]{1,64},\s{0,16}onToggleSectionHeader:[a-zA-Z0-9_$]{1,64},\s{0,16}onTogglePagination:[a-zA-Z0-9_$]{1,64},\s{0,16}customHeaderRenderer:)([a-zA-Z0-9_$]{1,64})`)
 	// Since 2.41 the page names the bundle with the language server's hash of it.
 	cacheBustRe = regexp.MustCompile(`src="/main\.js(\?v=[A-Za-z0-9_.-]{1,64})?"`)
 	// Since 2.41 the title and the message are translated into names first.
@@ -183,7 +189,7 @@ var (
 	questionModalWriteInFocusRe           = regexp.MustCompile(`(?:(onClick:\(\)=>\{([a-zA-Z0-9_$]+)\|\|[\r\n\s]*\(([a-zA-Z0-9_$]+)\(!0\),([a-zA-Z0-9_$]+)\.isMultiSelect\|\|([a-zA-Z0-9_$]+)\(\)\)\})(,onChange:))|("data-testid"\s*:\s*"ask-question-writein"\s*,\s*value\s*:\s*[a-zA-Z0-9_$]+\s*,\s*(?:disabled\s*:\s*[a-zA-Z0-9_$]+\s*,\s*)?onClick\s*:\s*([a-zA-Z0-9_$]+|\(\)\s*=>\s*\{\s*[a-zA-Z0-9_$]+\(\)\s*\}))(\s*,\s*onChange\s*:)`)
 	questionModalPreventRadioFocusStealRe = regexp.MustCompile(`(if\((?:document\.hasFocus\(\)&&)?![a-zA-Z0-9_$]+\.isMultiSelect&&![a-zA-Z0-9_$]+&&[a-zA-Z0-9_$]+\.length>0)(\)\{(?:var|let|const)\s+[a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+\.current\.get\([a-zA-Z0-9_$]+\[0\]\);[a-zA-Z0-9_$]+&&[a-zA-Z0-9_$]+\.focus\(\)\})|([a-zA-Z0-9_$]+\s*\|\|\s*[a-zA-Z0-9_$]+\s*===\s*void 0\s*\|\|\s*[a-zA-Z0-9_$]+\.isMultiSelect\s*\|\|\s*!document\.hasFocus\(\)\s*\|\|\s*[a-zA-Z0-9_$]+\(\s*[a-zA-Z0-9_$]+\s*\)\s*&&\s*[a-zA-Z0-9_$]+\s*!==\s*[a-zA-Z0-9_$]+\.current)(\s*\|\|\s*[a-zA-Z0-9_$]+\.current\.get\(\s*[a-zA-Z0-9_$]+\s*\)\?\.focus\(\))`)
 	autoscrollDistanceFixRe               = regexp.MustCompile(`return\s+([a-zA-Z0-9_$]+)\?\(([a-zA-Z0-9_$]+)\.current\?[a-zA-Z0-9_$]+\.current\([a-zA-Z0-9_$]+\):[a-zA-Z0-9_$]+\.scrollHeight-[a-zA-Z0-9_$]+\.clientHeight-[a-zA-Z0-9_$]+\.scrollTop\)<=([a-zA-Z0-9_$]+):!1`)
-	autoscrollUnpinInputRe                = regexp.MustCompile(`(var ([a-zA-Z0-9_$]+)=\s*[a-zA-Z0-9_$]+\.current;\s*if\(\s*[a-zA-Z0-9_$]+\)\s*\{\s*var [a-zA-Z0-9_$]+=\s*[a-zA-Z0-9_$]+\.scrollTop,[\s\S]{1,800}?[a-zA-Z0-9_$]+<\s*(?:[a-zA-Z0-9_$]+\.current|0)\s*&&\s*!\s*[a-zA-Z0-9_$]+(?:\s*&&\s*!\s*[a-zA-Z0-9_$]+){0,2}\s*\?\s*)(?:\(\s*([a-zA-Z0-9_$]+)\.current=\s*!1,\s*([a-zA-Z0-9_$]+\.delete\(\s*[a-zA-Z0-9_$]+\s*\))\s*\)|([a-zA-Z0-9_$]+)\.current=\s*!1)\s*:\s*((?:[a-zA-Z0-9_$]+\s*&&\s*!\s*([a-zA-Z0-9_$]+)\.current\s*&&\s*|!\s*[a-zA-Z0-9_$]+\s*\|\|\s*([a-zA-Z0-9_$]+)\.current\s*\|\|\s*|[a-zA-Z0-9_$]+\s*>\s*0\s*&&\s*[a-zA-Z0-9_$]+\s*&&\s*!\s*([a-zA-Z0-9_$]+)\.current\s*&&\s*)?)`)
+	autoscrollUnpinInputRe                = regexp.MustCompile(`(var ([a-zA-Z0-9_$]+)=\s*[a-zA-Z0-9_$]+\.current;\s*if\(\s*[a-zA-Z0-9_$]+\)\s*\{\s*var [a-zA-Z0-9_$]+=\s*[a-zA-Z0-9_$]+\.(?:scrollTop|clientHeight),[\s\S]{1,800}?[a-zA-Z0-9_$]+<\s*(?:[a-zA-Z0-9_$]+\.current|0)\s*&&\s*!\s*[a-zA-Z0-9_$]+(?:\s*&&\s*!\s*[a-zA-Z0-9_$]+){0,2}\s*\?\s*)(?:\(\s*([a-zA-Z0-9_$]+)\.current=\s*!1,\s*([a-zA-Z0-9_$]+\.delete\(\s*[a-zA-Z0-9_$]+\s*\))\s*\)|([a-zA-Z0-9_$]+)\.current=\s*!1)\s*:\s*((?:[a-zA-Z0-9_$]+\s*&&\s*!\s*([a-zA-Z0-9_$]+)\.current\s*&&\s*|!\s*[a-zA-Z0-9_$]+\s*\|\|\s*([a-zA-Z0-9_$]+)\.current\s*\|\|\s*|[a-zA-Z0-9_$]+\s*>\s*0\s*&&\s*[a-zA-Z0-9_$]+\s*&&\s*!\s*([a-zA-Z0-9_$]+)\.current\s*&&\s*)?)`)
 	pagingTrimWaitsRe                     = regexp.MustCompile(`(([a-zA-Z0-9_$]+)\s*=\s*([a-zA-Z0-9_$]+)\.startIndex\s*<\s*([a-zA-Z0-9_$]+)\.startIndex\s*\|\|\s*[a-zA-Z0-9_$]+\.endIndexExclusive\s*>\s*[a-zA-Z0-9_$]+\.endIndexExclusive\s*;\s*if\(\s*[a-zA-Z0-9_$]+\(\s*[a-zA-Z0-9_$]+\s*,\s*[a-zA-Z0-9_$]+\s*,\s*[a-zA-Z0-9_$]+\s*\)\s*\)\s*[a-zA-Z0-9_$]+\s*&&\s*([a-zA-Z0-9_$]+)\(\s*[a-zA-Z0-9_$]+\.timing\.oppositeDirectionCooldownMs\s*\|\|\s*[a-zA-Z0-9_$]+\.timing\.retryDelayMs\s*\)\s*;\s*)else\s*\{|` + pagingTrimWaits234.pattern)
 	pagingGrowRadiusRe                    = regexp.MustCompile(`(trigger\s*:\s*\{\s*innerRadiusPx\s*:\s*)([0-9][0-9.eE]*)(\s*,\s*contractionSafetyPx\s*:)`)
 	pagingRowsKeptRe                      = regexp.MustCompile(`(componentDidUpdate\([a-zA-Z0-9_$]+,\s*[a-zA-Z0-9_$]+,\s*[a-zA-Z0-9_$]+\)\{([a-zA-Z0-9_$]+)=\s*this\.props\.viewportRef\.current;\s*([a-zA-Z0-9_$]+)=\s*[a-zA-Z0-9_$]+\?\.find\(\(\{element:\s*[a-zA-Z0-9_$]+\}\s*\)=>\s*[a-zA-Z0-9_$]+\.isConnected\);\s*)([a-zA-Z0-9_$]+&&\s*[a-zA-Z0-9_$]+&&\s*\([a-zA-Z0-9_$]+=\s*[a-zA-Z0-9_$]+\.element\.getBoundingClientRect\(\)\.top-\s*[a-zA-Z0-9_$]+\.getBoundingClientRect\(\)\.top-\s*[a-zA-Z0-9_$]+\.offset,\s*Math\.abs\([a-zA-Z0-9_$]+\)>=\s*\.5&&\s*\([a-zA-Z0-9_$]+\.scrollTop\+=\s*[a-zA-Z0-9_$]+\)\))\}|` + pagingRowsKept234.pattern)
@@ -191,7 +197,7 @@ var (
 	scrollbarTrackClickRe                 = regexp.MustCompile(`(Math\.min\(\s*[a-zA-Z0-9_$]+,\s*Math\.max\(\s*0,\s*[a-zA-Z0-9_$]+-\s*[a-zA-Z0-9_$]+/2\)\)/\s*[a-zA-Z0-9_$]+\*\s*[a-zA-Z0-9_$]+,\s*[a-zA-Z0-9_$]+\?\s*([a-zA-Z0-9_$]+)\.scrollLeft=\s*[a-zA-Z0-9_$]+:\s*[a-zA-Z0-9_$]+\.scrollTop=\s*)([a-zA-Z0-9_$]+)`)
 	scrollbarTimelineRe                   = regexp.MustCompile(`(function\s+[a-zA-Z0-9_$]+\(\)\{var\s+[a-zA-Z0-9_$]+=\s*globalThis\.ScrollTimeline;\s*return\s+typeof\s+[a-zA-Z0-9_$]+===\s*"function")(\?\s*[a-zA-Z0-9_$]+:\s*null\})`)
 	scrollbarDragRe                       = regexp.MustCompile(`([a-zA-Z0-9_$]+)=\s*([a-zA-Z0-9_$]+)\.current\.startScrollPos\s*\+\s*\(\s*\(\s*([a-zA-Z0-9_$]+)\s*\?\s*[a-zA-Z0-9_$]+\.clientX\s*:\s*([a-zA-Z0-9_$]+)\.clientY\s*\)\s*-\s*[a-zA-Z0-9_$]+\.current\.startCoord\s*\)\s*/\s*([a-zA-Z0-9_$]+)\s*\*\s*([a-zA-Z0-9_$]+(?:\.current)?)\.maxScrollPos\s*,\s*[a-zA-Z0-9_$]+\s*\?\s*([a-zA-Z0-9_$]+)\.scrollLeft=\s*[a-zA-Z0-9_$]+\s*:\s*[a-zA-Z0-9_$]+\.scrollTop=\s*[a-zA-Z0-9_$]+\s*,`)
-	websocketTransportDefaultRe           = websocketTransport.re
+	websocketTransportDefaultRe           = regexp.MustCompile(websocketTransport.re.String() + "|" + websocketTransport242)
 	websocketLivenessProbeRe              = regexp.MustCompile(`(type:\s*"ping"\s*\}\s*\)\s*\)\s*;\s*var\s+[a-zA-Z0-9_$]+\s*=\s*[a-zA-Z0-9_$]+\.inboundFrameSeq\s*;\s*[a-zA-Z0-9_$]+\.probeTimer\s*=\s*setTimeout\(\s*\(\s*\)\s*=>\s*\{[\s\S]{0,400}?no frames for \d+ms and ping unanswered; closing socket[\s\S]{0,200}?\}\s*,\s*)(\d+(?:E\d+)?)(\)\s*\}\s*else\s+[a-zA-Z0-9_$]+\s*\(\s*[a-zA-Z0-9_$]+\s*\)\s*\}\s*,\s*\d+(?:E\d+)?\s*\)\s*\})`)
 	bootstrapLocalUserInfoRetryRe         = regexp.MustCompile(`async\s+function\s+([a-zA-Z0-9_$]+)\(a\)\{var\s+b=([de]),c=[de];try\{let\s+([de])=c\(await\s+b\(a\.lsClient\.getLocalUserInfo\(([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+,\{\}\))\)\)\),f=[de]\.username;return\{homeDirUri:([a-zA-Z0-9_$]+)\([de]\.homeDirUri\),username:f\}\}finally\{b\(\)\}\}`)
 	authStartupRetryRe                    = regexp.MustCompile(
@@ -229,7 +235,17 @@ var (
 			`|\|\|\s*[a-zA-Z0-9_$]+\s*\)\s*\{\s*if\s*\(\s*[a-zA-Z0-9_$]+\.current\s*=\s*[a-zA-Z0-9_$]+\?\.context\.authSuccessCount\s*,\s*` + userStatusSchemaDispatchExpr + `(?:\s*,\s*[a-zA-Z0-9_$]+\(\s*[a-zA-Z0-9_$]+\s*,\s*[a-zA-Z0-9_$]+\s*\))?\s*,[^{}]{1,200}?\)\s*return\s*\}\s*else\s+if\s*\([^{}]{1,120}?\)\s*return\s*;\s*)` +
 			`(?:[^{}]{1,400}?;\s*)?(?:var|let)\s+([a-zA-Z0-9_$]+)\s*=\s*!1\s*,[\s\S]{1,300}?;\s*)` +
 			`(` + userStatusSyncCallExpr + `)\s*;\s*(?:var|let)\s+([a-zA-Z0-9_$]+)\s*=\s*setInterval\(\s*\(\s*\)\s*=>\s*(?:\{\s*(` + userStatusSyncCallExpr + `)\s*\}|(?:void\s+)?(` + userStatusSyncCallExpr + `))\s*,\s*6E5\s*\)\s*;\s*` +
-			`return\s*\(\s*\)\s*=>\s*\{\s*[a-zA-Z0-9_$]+\s*=\s*!0\s*[;,]\s*clearInterval\(\s*[a-zA-Z0-9_$]+\s*\)\s*\}`,
+			`return\s*\(\s*\)\s*=>\s*\{\s*[a-zA-Z0-9_$]+\s*=\s*!0\s*[;,]\s*clearInterval\(\s*[a-zA-Z0-9_$]+\s*\)\s*\}` +
+			// 2.42: the catch reads whether a newer refresh made this one stale, and keeps quiet if so; the effect keeps
+			// the store's refresh state, refreshes on a forced upgrade and when the page comes back, and cleans those up.
+			`|catch\s*\(\s*(?P<u42err>[a-zA-Z0-9_$]+)\s*\)\s*\{\s*(?P<u42warn>[a-zA-Z0-9_$]+\(\)\s*;\s*console\.warn\(\s*"\[UserStatusSync\] Failed to fetch user status:"\s*,\s*[a-zA-Z0-9_$]+\s*\)\s*;\s*let\s+(?P<u42stale>[a-zA-Z0-9_$]+)\s*=[^;{}]{1,160};)\s*` +
+			`if\(\s*(?P<u42cond>!\s*[a-zA-Z0-9_$]+\(\)\s*&&\s*!\s*[a-zA-Z0-9_$]+)\s*\)\s*\{\s*(?P<u42perm>var\s+[a-zA-Z0-9_$]+\s*=[^;{}]{1,200};)\s*` +
+			`(?P<u42show>\(\s*[a-zA-Z0-9_$]+\s*=\s*[a-zA-Z0-9_$]+\s*\)\s*\?\s*[a-zA-Z0-9_$]+\(\s*[a-zA-Z0-9_$]+\(\s*[a-zA-Z0-9_$]+\s*\)\s*\)\s*:\s*)` +
+			`\(\s*[a-zA-Z0-9_$]+\s*===\s*"clearStatus"\s*&&\s*` + userStatusSchemaDispatchExpr + `\s*,\s*(?P<u42cred>[a-zA-Z0-9_$]+(?:\?\.)?\(\))\s*\)\s*\}\s*\}` +
+			`(?P<u42bridge>\s*finally[\s\S]{1,1000}?[\s\S]{0,1000}?[\s\S]{0,600}?state\s*===\s*"signedOut"[\s\S]{1,800}?(?:var|let)\s+[a-zA-Z0-9_$]+\s*=\s*[a-zA-Z0-9_$]+\(\s*[a-zA-Z0-9_$]+\s*\)\s*,\s*` +
+			`(?P<u42cancel>[a-zA-Z0-9_$]+)\s*=\s*!1\s*,\s*[a-zA-Z0-9_$]+\s*=\s*\(\)\s*=>\s*[a-zA-Z0-9_$]+\s*;\s*)` +
+			`(?P<u42first>` + userStatusSyncCallExpr + `)\s*;\s*var\s+(?P<u42timer>[a-zA-Z0-9_$]+)\s*=\s*setInterval\(\s*\(\s*\)\s*=>\s*\{\s*(?P<u42poll>` + userStatusSyncCallExpr + `)\s*\}\s*,\s*6E5\s*\)` +
+			`(?P<u42more>\s*,[\s\S]{1,1000}?[\s\S]{0,1000}?;\s*)(?P<u42cleanup>return\s*\(\s*\)\s*=>\s*\{\s*[a-zA-Z0-9_$]+\s*=\s*!0\s*;[^{}]{0,200}?clearInterval\(\s*[a-zA-Z0-9_$]+\s*\)\s*;\s*[a-zA-Z0-9_$]+\(\))\s*\}`,
 	)
 
 	sidecarResolveURLRe = regexp.MustCompile(
@@ -379,7 +395,20 @@ func renderUserStatusKeepOnError(errVar, warnExpr, credCheck, bridge, cancelVar,
 func renderUserStatusRetry(catchBlock, bridge, cancelVar, callExpr, timerVar string) string {
 	return catchBlock +
 		bridge +
-		`let _agyRetry,_agyInFlight=!1,_agyDeferred=!1,_agyStale=!1,_agyQueued=!1,_agyFails=0,_agyLastOk=0,` +
+		userStatusRetryLoop(cancelVar, callExpr) +
+		`_agyRun(!0);` +
+		`var ` + timerVar + `=setInterval(()=>{_agyRun(!1)},6E5);` +
+		userStatusWakeOn +
+		`return()=>{` +
+		cancelVar + `=!0;clearInterval(` + timerVar + `);clearTimeout(_agyRetry);` +
+		userStatusWakeOff +
+		`}`
+}
+
+// userStatusRetryLoop declares the refresh that is retried with a growing wait after a failure, and the wake that runs
+// it again when the page comes back.
+func userStatusRetryLoop(cancelVar, callExpr string) string {
+	return `let _agyRetry,_agyInFlight=!1,_agyDeferred=!1,_agyStale=!1,_agyQueued=!1,_agyFails=0,_agyLastOk=0,` +
 		`_agyHidden=()=>typeof document!=="undefined"&&document.visibilityState==="hidden",` +
 		`_agyRun=async _init=>{` +
 		`if(` + cancelVar + `||_agyInFlight)return;` +
@@ -408,16 +437,26 @@ func renderUserStatusRetry(catchBlock, bridge, cancelVar, callExpr, timerVar str
 		`if(_agyInFlight){if(_agyStale||_ev?.type==="online"){_agyFails=0;_agyQueued=!0}}` +
 		`else{_agyFails=0;_agyRun(!1)}` +
 		`}` +
-		`};` +
-		`_agyRun(!0);` +
-		`var ` + timerVar + `=setInterval(()=>{_agyRun(!1)},6E5);` +
-		`typeof document!=="undefined"&&document.addEventListener&&document.addEventListener("visibilitychange",_agyWake);` +
-		`typeof window!=="undefined"&&window.addEventListener&&(window.addEventListener("pageshow",_agyWake),window.addEventListener("pagehide",_agyWake),window.addEventListener("online",_agyWake));` +
-		`return()=>{` +
-		cancelVar + `=!0;clearInterval(` + timerVar + `);clearTimeout(_agyRetry);` +
-		`typeof document!=="undefined"&&document.removeEventListener&&document.removeEventListener("visibilitychange",_agyWake);` +
-		`typeof window!=="undefined"&&window.removeEventListener&&(window.removeEventListener("pageshow",_agyWake),window.removeEventListener("pagehide",_agyWake),window.removeEventListener("online",_agyWake))` +
-		`}`
+		`};`
+}
+
+const (
+	userStatusWakeOn = `typeof document!=="undefined"&&document.addEventListener&&document.addEventListener("visibilitychange",_agyWake);` +
+		`typeof window!=="undefined"&&window.addEventListener&&(window.addEventListener("pageshow",_agyWake),window.addEventListener("pagehide",_agyWake),window.addEventListener("online",_agyWake));`
+	userStatusWakeOff = `typeof document!=="undefined"&&document.removeEventListener&&document.removeEventListener("visibilitychange",_agyWake);` +
+		`typeof window!=="undefined"&&window.removeEventListener&&(window.removeEventListener("pageshow",_agyWake),window.removeEventListener("pagehide",_agyWake),window.removeEventListener("online",_agyWake))`
+)
+
+// renderUserStatusRetry242 writes 2.42's form: the catch keeps the status and says the refresh failed, unless a newer
+// refresh made this one stale; the first refresh and the poll go through the retry; and the bundle's own refresh
+// on a forced upgrade and on coming back to the page stay as they are, with the wake added beside them.
+func renderUserStatusRetry242(g func(string) string) string {
+	return `catch(` + g("u42err") + `){` + g("u42warn") + `if(` + g("u42cond") + `){` + g("u42perm") + `return ` + g("u42show") +
+		`(` + g("u42cred") + `,!1)}return ` + g("u42stale") + `?void 0:!1}` +
+		g("u42bridge") +
+		userStatusRetryLoop(g("u42cancel"), userStatusCalls(g("u42first"), nil, []byte(g("u42poll")))) +
+		`_agyRun(!0);var ` + g("u42timer") + `=setInterval(()=>{_agyRun(!1)},6E5)` + g("u42more") + userStatusWakeOn + g("u42cleanup") +
+		`;clearTimeout(_agyRetry);` + userStatusWakeOff + `}`
 }
 
 // renderCustomTextTypes writes the function that names a file's text MIME
@@ -893,21 +932,24 @@ func All() []Patch {
 			Kind:    Regexp,
 			Enabled: mobile,
 			FindRe:  mobileProjectKebabMenuRe,
-			Replace: `${5}${9}`,
+			Replace: `${5}${10}`,
 			// Since 2.34 the menu reads the touch check into a name before its return, and the return goes by that name.
 			// 2.38 adds a surface prop and works out a name from it before the return.
 			Accept: func(g [][]byte) bool {
 				if g[5] == nil {
 					return true
 				}
-				if g[6] != nil {
-					return bytes.Equal(g[7], g[6]) && g[8] == nil
+				if g[7] != nil {
+					return bytes.Equal(g[8], g[7]) && g[9] == nil
 				}
-				return g[8] != nil
+				if g[6] != nil {
+					return bytes.Equal(g[8], g[6]) && g[9] == nil
+				}
+				return g[9] != nil
 			},
 			ReplaceMatch: func(g [][]byte, _ Options) string {
 				if g[5] != nil {
-					return string(g[5]) + string(g[9])
+					return string(g[5]) + string(g[10])
 				}
 				return `,` + string(g[1]) + `=(0,` + string(g[2]) + `.useContext)(` + string(g[3]) + `),` + string(g[4]) + `=!1,`
 			},
@@ -919,7 +961,7 @@ func All() []Patch {
 			Kind:    Regexp,
 			Enabled: mobile,
 			FindRe:  mobileProjectAddClickCloseSidebarRe,
-			Replace: `onClick:${1}=>{${2}.stopPropagation();${3}(${2})||(function(){try{if(window.innerWidth<=768||(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)){var _sb=document.querySelector('[data-testid="sidebar-toggle"], [data-testid="mobile-toggle-sidebar"]');if(_sb&&window.getComputedStyle(_sb).display!=="none"){_sb.click();}window.__agyFocusComposer&&window.__agyFocusComposer()}}catch(e){}}(),${2}.preventDefault(),${4}(${2}))}`,
+			Replace: `onClick:${1}=>{${2}.stopPropagation();${3}(${2})||(function(){try{if(window.innerWidth<=768||(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)){var _sb=document.querySelector('[data-testid="sidebar-toggle"], [data-testid="mobile-toggle-sidebar"]');if(_sb&&window.getComputedStyle(_sb).display!=="none"){_sb.click();}window.__agyFocusComposer&&window.__agyFocusComposer()}}catch(e){}}(),${2}.preventDefault(),${4}(${5}))}`,
 		},
 		// Antigravity 2.23.0 snapshots projectsOrder into localStorage on mount with
 		// projectsFolderSortBy defaulted to "custom". When projects load before
@@ -1380,7 +1422,8 @@ func All() []Patch {
 		},
 		// Since 2.40 the scroll handler first works out whether a drop came from the layout without the user's input,
 		// about 560 characters, and leaves such a drop to a third negated name in the condition: the pattern's span may
-		// be 800 characters, and the condition may negate up to three names.
+		// be 800 characters, and the condition may negate up to three names. Since 2.42 it reads the height first and
+		// works the position out from it, and also counts a taller conversation as the layout's doing.
 		{
 			ID:      "autoscroll-unpin-needs-input",
 			Desc:    "Stop following the conversation only when a drop in scroll position came from user input",
@@ -1459,7 +1502,7 @@ func All() []Patch {
 			Precondition: func(b []byte) bool {
 				return bytes.Contains(b, []byte("getAnchorCandidates")) && bytes.Contains(b, []byte("getSnapshotBeforeUpdate"))
 			},
-			Accept:  func(g [][]byte) bool { return sameNames(g, pagingRowsKept234.names) },
+			Accept:  pagingRowsKeptIsKnown,
 			Replace: `${1}window.__agyKeepRows?(window.__agyRowsDrawn?.(${2},this.props.getAnchorCandidates),${2}&&${3}&&window.__agyKeepRows(${2},${3}.element,${3}.offset)):${4}}`,
 			ReplaceMatch: func(g [][]byte, _ Options) string {
 				if g[1] == nil {
@@ -1679,6 +1722,9 @@ func All() []Patch {
 			FindRe:  userStatusKeepOnErrorRe,
 			Replace: renderUserStatusKeepOnError("${1}", "${2}", ",${3}${4}${5}", "${12}", "${13}", "${14}", "${15}"),
 			ReplaceMatch: func(g [][]byte, _ Options) string {
+				if i := userStatusKeepOnErrorRe.SubexpIndex("u42err"); g[i] != nil {
+					return renderUserStatusRetry242(func(n string) string { return string(g[userStatusKeepOnErrorRe.SubexpIndex(n)]) })
+				}
 				// Since 2.33 a permission error is shown as before, and is the server's answer rather than a failure to
 				// reach it, so it is not retried. Any other error leaves the status as it is and is retried.
 				if g[6] != nil {
