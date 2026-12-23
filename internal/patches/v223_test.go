@@ -47,7 +47,7 @@ func TestTitlebarDeleteModalAllowsLineBreakAndNewVariable(t *testing.T) {
 	for _, want := range []string{
 		`e?A.createElement(A.Fragment,null,window.__agyDeleteModal&&typeof agyShowDel!=="undefined"?A.createElement(window.__agyDeleteModal,`,
 		`typeof agyDel==="function"&&a`,
-		`showLoadingSpinner:agyDelSpin}):null,A.createElement(NL,null)):null`,
+		`showLoadingSpinner:agyDelSpin,isRemoteConversation:agyDelRemote}):null,A.createElement(NL,null)):null`,
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("titlebar output is missing %q:\n%s", want, got)
@@ -391,7 +391,7 @@ func TestAntigravity226PatchShapes(t *testing.T) {
 	t.Run("mobile-titlebar-delete-hook", func(t *testing.T) {
 		v226 := "var r=PQb(a),t=JQb(a),{handleArchive:u,handleRestore:v,handlePin:w,handleUnpin:x,isArchiveSupported:y,handleShare:B,showShareModal:D,shareUrl:C,handleCloseShareModal:E,\nonShare:G}=tZ(a??\"\");"
 		got := applyOnly(t, "mobile-titlebar-delete-hook", v226, Options{MobileUX: true})
-		if !strings.Contains(got, `var r=PQb(a),t=JQb(a),{handleArchive:u,handleRestore:v,handlePin:w,handleUnpin:x,isArchiveSupported:y,handleDelete:agyDel,showDeleteModal:agyShowDel,setShowDeleteModal:agySetShowDel,showLoadingSpinner:agyDelSpin,handleCloseDeleteModal:agyCloseDel,handleShare:B,showShareModal:D,shareUrl:C,handleCloseShareModal:E,onShare:G}=tZ(a??"");`) {
+		if !strings.Contains(got, `var r=PQb(a),t=JQb(a),{handleArchive:u,handleRestore:v,handlePin:w,handleUnpin:x,isArchiveSupported:y,handleDelete:agyDel,showDeleteModal:agyShowDel,isDeleteTargetRemote:agyDelRemote,setShowDeleteModal:agySetShowDel,showLoadingSpinner:agyDelSpin,handleCloseDeleteModal:agyCloseDel,handleShare:B,showShareModal:D,shareUrl:C,handleCloseShareModal:E,onShare:G}=tZ(a??"");`) {
 			t.Errorf("2.26 shape output wrong:\n%s", got)
 		}
 		checkSyntax(t, "mobile-titlebar-delete-hook", got)
@@ -885,7 +885,7 @@ null,A.createElement(YT,{iconName:"arrow_back",onClick:()=>{c()},"aria-label":"B
 	t.Run("mobile-titlebar-delete-hook", func(t *testing.T) {
 		v229 := "var {handleArchive:w,handleRestore:x,handlePin:y,handleUnpin:z,isArchiveSupported:B,\nhandleShare:C,showShareModal:E,shareUrl:F,handleCloseShareModal:G,onShare:H}=r0(a??\"\");"
 		got := applyOnly(t, "mobile-titlebar-delete-hook", v229, Options{MobileUX: true})
-		if !strings.Contains(got, `isArchiveSupported:B,handleDelete:agyDel,showDeleteModal:agyShowDel,setShowDeleteModal:agySetShowDel,showLoadingSpinner:agyDelSpin,handleCloseDeleteModal:agyCloseDel,handleShare:C`) {
+		if !strings.Contains(got, `isArchiveSupported:B,handleDelete:agyDel,showDeleteModal:agyShowDel,isDeleteTargetRemote:agyDelRemote,setShowDeleteModal:agySetShowDel,showLoadingSpinner:agyDelSpin,handleCloseDeleteModal:agyCloseDel,handleShare:C`) {
 			t.Errorf("2.29 shape output wrong:\n%s", got)
 		}
 		checkSyntax(t, "mobile-titlebar-delete-hook-229", got)

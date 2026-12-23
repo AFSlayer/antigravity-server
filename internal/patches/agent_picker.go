@@ -38,7 +38,7 @@ func agentRoutingIsKnown(groups [][]byte) bool {
 // Since 2.34 the start also reads whether the keyboard is up, between the app and its settings; 2.35 writes that without
 // the comparison to undefined. 2.35 reads the agents without passing them the function that fetches them, and no longer
 // fetches them again when the selector is opened. 2.36 hands the screen whether the home page has a wallpaper, and
-// whether it is still loading.
+// whether it is still loading. 2.43 tells the step that takes the agent asked for whether the agents are still loading.
 const (
 	agentScreenOpen       = `«screen»=(`
 	agentScreenWallpaper  = `{hasHomeWallpaper:«wallpaper»,isHomeWallpaperLoading:«wallpaperLoading»}`
@@ -47,7 +47,9 @@ const (
 	agentScreenTail       = `«tips»=«app».get("tipCards"),«input»=«app».get("inputComponent");`
 	agentPickerRunStart   = `var{agentScriptsEnabled:«enabled»,selectedAgentScriptItem:«chosen»,setSelectedAgentScriptItem:«choose»,`
 	agentPickerRunFetch   = `globalScriptsDir:«global»,workspaceScriptsDir:«workspace»}=«agents»(),{data:«data»,refetch:«again»,isLoading:«loading»,error:«error»}=«fetch»(`
-	agentPickerRunChoice  = `),«all»=(0,«React».useMemo)(()=>«data»?.agentCustomizations??[],[«data»]),«offered»=(0,«React».useMemo)(()=>«all».filter(«one»=>!«one».agent?.disabled),[«all»]);«inStep»({isLoadingAgentScripts:«loading»,agentScriptsError:«error»,selectedAgentScriptItem:«chosen»,enabledCustomizations:«offered»,setSelectedAgentScriptItem:«choose»});«askedFor»({initialCustomSubagent:«asked»,agentCustomizations:«all»,setSelectedAgentScriptItem:«choose»});`
+	agentPickerRunChoice  = `),«all»=(0,«React».useMemo)(()=>«data»?.agentCustomizations??[],[«data»]),«offered»=(0,«React».useMemo)(()=>«all».filter(«one»=>!«one».agent?.disabled),[«all»]);«inStep»({isLoadingAgentScripts:«loading»,agentScriptsError:«error»,selectedAgentScriptItem:«chosen»,enabledCustomizations:«offered»,setSelectedAgentScriptItem:«choose»});«askedFor»({initialCustomSubagent:«asked»,agentCustomizations:«all»,`
+	agentPickerRunLoading = `isLoadingAgentScripts:«askedLoading»,agentScriptsError:«askedError»,`
+	agentPickerRunChosen  = `setSelectedAgentScriptItem:«choose»});`
 	agentPickerRunRefresh = `var{registerOpenSelector:«register»}=«modal»();(0,«refreshReact».useEffect)(()=>{var «handle»=«register»(()=>{«refreshAgain»()});return()=>«handle».dispose()},[«register»,«refreshAgain»]);`
 	agentPickerRunEnd     = `«input»=«shown»({agentScriptsEnabled:«enabled»,isLoadingAgentScripts:«loading»,agentScriptsError:«error»,hideAgentSelectorIfEmpty:«input»?.hideAgentSelectorIfEmpty,agentCustomizationsCount:«all».length,selectedAgentScriptItem:«chosen»})?«React».createElement(«picker»,{agentScriptsEnabled:«enabled»,selectedAgentScriptItem:«chosen»,setSelectedAgentScriptItem:«choose»,globalScriptsDir:«global»,workspaceScriptsDir:«workspace»,agentCustomizations:«all»,refreshAgentScripts:«again»,isLoadingAgentScripts:«loading»,agentScriptsError:«error»}):void 0;`
 	agentScreenReturn     = `return «React».createElement(«React».Fragment`
@@ -60,6 +62,23 @@ var agentScreenDeclares = []string{"wallpaper", "wallpaperLoading", "dispatch", 
 // The names the function reads from outside itself: the hooks it reads the address and the app's settings with, as the
 // screen's start does, and what the run calls. They have to be the bundle's own, from outside any screen.
 var agentPickerOutside = []string{"useAddress", "useApp", "React", "agents", "fetch", "inStep", "askedFor", "modal", "shown", "picker"}
+
+// writeAgentPickerRunChoice adds the part of the run from the agents it read to the agent asked for.
+func writeAgentPickerRunChoice(b *shapeBuilder) {
+	b.code(agentPickerRunChoice)
+	b.raw(`(?:\s*`)
+	b.code(agentPickerRunLoading)
+	b.raw(`)?\s*`)
+	b.code(agentPickerRunChosen)
+}
+
+// agentPickerAskedIsKnown says whether the step that takes the agent asked for, where it is told whether the agents
+// are loading and what went wrong, is told what the run itself read.
+func agentPickerAskedIsKnown(groups [][]byte, names map[string][]int) bool {
+	name := func(role string) []byte { return groups[names[role][0]] }
+	return name("askedLoading") == nil ||
+		bytes.Equal(name("askedLoading"), name("loading")) && bytes.Equal(name("askedError"), name("error"))
+}
 
 // agentScreen is the pattern for the screen, with the groups that are not names: the screen up to the run, what it
 // does between its start and the run, the run, and what follows the run.
@@ -94,7 +113,7 @@ var agentScreen = func() (s struct {
 	b.raw(`(?:\s*`)
 	b.code(`{fire:«read»}`)
 	b.raw(`)?\s*`)
-	b.code(agentPickerRunChoice)
+	writeAgentPickerRunChoice(&b)
 	b.raw(`(?:\s*`)
 	b.code(agentPickerRunRefresh)
 	b.raw(`)?\s*`)
@@ -131,7 +150,7 @@ var mobileAgentPickerHookReplace = func() string {
 //     the start and the run the screen can declare more, so none of these may be named there either. React is, and
 //     need not be looked for: the start has read it by then, which a declaration further down would have broken.
 func agentScreenIsKnown(groups [][]byte) bool {
-	if !sameNames(groups, agentScreen.names) {
+	if !sameNames(groups, agentScreen.names) || !agentPickerAskedIsKnown(groups, agentScreen.names) {
 		return false
 	}
 	name := func(role string) string { return string(groups[agentScreen.names[role][0]]) }
