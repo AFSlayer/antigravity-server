@@ -30,7 +30,7 @@ var agentInput238 = func() (s struct {
 	b.raw(`\s*`)
 	b.code(`{agentScriptsEnabled:«enabled»,selectedAgentScriptItem:«chosen»,setSelectedAgentScriptItem:«choose»,globalScriptsDir:«global»,workspaceScriptsDir:«workspace»}=«agents»(),{data:«data»,refetch:«again»,isLoading:«loading»,error:«error»}=«fetch»(`)
 	b.raw(`\s*`)
-	b.code(agentPickerRunChoice)
+	writeAgentPickerRunChoice(&b)
 	b.raw(`\s*`)
 	b.code(`«asked»=«shown»({agentScriptsEnabled:«enabled»,isLoadingAgentScripts:«loading»,agentScriptsError:«error»,hideAgentSelectorIfEmpty:«input»?.hideAgentSelectorIfEmpty,agentCustomizationsCount:«all».length,selectedAgentScriptItem:«chosen»})?«React».createElement(«picker»,{agentScriptsEnabled:«enabled»,selectedAgentScriptItem:«chosen»,setSelectedAgentScriptItem:«choose»,globalScriptsDir:«global»,workspaceScriptsDir:«workspace»,agentCustomizations:«all»,refreshAgentScripts:«again»,isLoadingAgentScripts:«loading»,agentScriptsError:«error»}):void 0;`)
 	b.close()
@@ -54,7 +54,7 @@ var agentInput238Declares = []string{"query", "asked", "optimistic", "input", "e
 // wherever it is written, the component declares each of its names once, and the hooks and components the run reads
 // from outside, and the screen's address hook, are none of them.
 func agentInput238IsKnown(groups [][]byte) bool {
-	if !sameNames(groups, agentInput238.names) {
+	if !sameNames(groups, agentInput238.names) || !agentPickerAskedIsKnown(groups, agentInput238.names) {
 		return false
 	}
 	name := func(role string) string { return string(groups[agentInput238.names[role][0]]) }

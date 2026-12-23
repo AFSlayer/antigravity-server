@@ -31,7 +31,6 @@ var (
 	mobileProjectKebabMenuRe = regexp.MustCompile(`,([a-zA-Z0-9_$]+)=\(0,([a-zA-Z0-9_$]+)\.useContext\)\(([a-zA-Z0-9_$]+)\),([a-zA-Z0-9_$]+)=[a-zA-Z0-9_$]+\(\)&&[a-zA-Z0-9_$]+!==null,|(function [a-zA-Z0-9_$]+\(a\)\{var \{isOpen:b,onOpenChange:c,ariaLabel:(?:[de],sortMode:f,onSortModeChange:g,size:h="icon"(?:,surface:[a-zA-Z0-9_$]+="[a-z]+")?\}=a;a=[a-zA-Z0-9_$]+\(a\);(?:var ([a-zA-Z0-9_$]+)=[a-zA-Z0-9_$]+\(\)(?:,[a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]*\))*;)?|d,size:f="icon",surface:g="sidebar"\}=a,(?P<k42touch>[a-zA-Z0-9_$]+)=[a-zA-Z0-9_$]+\(\),[a-zA-Z0-9_$]+=[a-zA-Z0-9_$]+\(g\);)return )([a-zA-Z0-9_$]+)(\(\))?\|\|(a\.length===0&&!g\?null:|![a-zA-Z0-9_$]+\(a\)\?null:)`)
 	// Since 2.42 the line may break after stopPropagation, and the call is handed the project rather than the event.
 	mobileProjectAddClickCloseSidebarRe = regexp.MustCompile(`onClick:([a-zA-Z0-9_$]+)=>[\r\n\s]*\{([a-zA-Z0-9_$]+)\.stopPropagation\(\);\s*([a-zA-Z0-9_$]+)\([a-zA-Z0-9_$]+\)\|\|\([a-zA-Z0-9_$]+\.preventDefault\(\),([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+)\)\)\}`)
-	mobileProjectSortOrderRe            = regexp.MustCompile(`if\(([a-zA-Z0-9_$]+)\.length===\s*0\)return\s+([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+,[a-zA-Z0-9_$]+,([a-zA-Z0-9_$]+),[a-zA-Z0-9_$]+(?:,[a-zA-Z0-9_$]+)?\)\.map\([a-zA-Z0-9_$]+\));`)
 	mobileProjectSettingsExportRe       = regexp.MustCompile(`((?:export\s+)?)function ([a-zA-Z0-9_$]+)\(\)\{(var a=[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\),b=[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\),c=[a-zA-Z0-9_$]+\(\),[de]=[a-zA-Z0-9_$]+\(\),\{logEvent:f\}=[a-zA-Z0-9_$]+\(\),\[g,h\]=)([a-zA-Z0-9_$]+\("main"\))`)
 	// 2.29 to 2.35 in the first form, groups 1 to 14; 2.36 in the second, named. See settings_projects_236.go. Both
 	// start with the "var " outside them, which the regexp package then looks for before trying either.
@@ -51,8 +50,9 @@ var (
 	mobileUserMessageActionsRe     = regexp.MustCompile(`(className:)"([^"]*?\buser-input-buttons-container\b[^"]*)"`)
 	mobileConversationRowActionsRe = regexp.MustCompile(`className:\s*([a-zA-Z0-9_$]+)\(\s*"((?:agy-row-actions )?(?:absolute top-0 bottom-0 -right-1 pl-6 flex items-center justify-end gap-0\.5 z-10"|flex items-center justify-end gap-0\.5 z-10"\s*,\s*[a-zA-Z0-9_$]+\s*\?\s*"[^"]*"\s*:\s*"absolute top-0 bottom-0 -right-1 pl-6")\s*,(?:\s*!?[a-zA-Z0-9_$]+\s*&&\s*"[^"]*"\s*,)*)\s*([a-zA-Z0-9_$]+(?:\s*\|\|\s*[a-zA-Z0-9_$]+)*)\s*\?\s*"hidden"\s*:\s*([a-zA-Z0-9_$]+(?:\s*\|\|\s*[a-zA-Z0-9_$]+)*)\s*\?\s*"opacity-100"\s*:\s*"((?:[a-z-]+:)?opacity-0 group-hover:opacity-100 [^"]+)"\s*\)`)
 
-	// Since 2.42 the minifier may break the line after any of the fields.
-	mobileTitlebarDeleteHookRe = regexp.MustCompile(`\{handleArchive:([a-zA-Z0-9_$]+),\s*handleRestore:([a-zA-Z0-9_$]+)((?:,\s*handleMarkAsRead:[a-zA-Z0-9_$]+,\s*handleMarkAsUnread:[a-zA-Z0-9_$]+)?),\s*handlePin:([a-zA-Z0-9_$]+),\s*handleUnpin:([a-zA-Z0-9_$]+),\s*isArchiveSupported:([a-zA-Z0-9_$]+),\s*handleShare:([a-zA-Z0-9_$]+),\s*showShareModal:([a-zA-Z0-9_$]+),\s*shareUrl:([a-zA-Z0-9_$]+),\s*handleCloseShareModal:([a-zA-Z0-9_$]+),\s*onShare:([a-zA-Z0-9_$]+)((?:,\s*handleRename:[a-zA-Z0-9_$]+)?)\}=([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+)\?\?""\)`)
+	// Since 2.42 the minifier may break the line after any of the fields. Since 2.43 the hook also hands out the dialog
+	// that confirms archiving a remote conversation, group 2, and is told to ask first, group 16.
+	mobileTitlebarDeleteHookRe = regexp.MustCompile(`\{handleArchive:([a-zA-Z0-9_$]+),(\s*showArchiveModal:[a-zA-Z0-9_$]+,\s*handleCloseArchiveModal:[a-zA-Z0-9_$]+,\s*handleConfirmArchive:[a-zA-Z0-9_$]+,)?\s*handleRestore:([a-zA-Z0-9_$]+)((?:,\s*handleMarkAsRead:[a-zA-Z0-9_$]+,\s*handleMarkAsUnread:[a-zA-Z0-9_$]+)?),\s*handlePin:([a-zA-Z0-9_$]+),\s*handleUnpin:([a-zA-Z0-9_$]+),\s*isArchiveSupported:([a-zA-Z0-9_$]+),\s*handleShare:([a-zA-Z0-9_$]+),\s*showShareModal:([a-zA-Z0-9_$]+),\s*shareUrl:([a-zA-Z0-9_$]+),\s*handleCloseShareModal:([a-zA-Z0-9_$]+),\s*onShare:([a-zA-Z0-9_$]+)((?:,\s*handleRename:[a-zA-Z0-9_$]+)?)\}=([a-zA-Z0-9_$]+)\(([a-zA-Z0-9_$]+)\?\?""((?:,\s*\{confirmRemoteArchive:!0\})?)\)`)
 	mobileTitlebarDeleteMenuRe = regexp.MustCompile(`([a-zA-Z0-9_$]+)\&\&\(([a-zA-Z0-9_$]+)\.push\(\{iconName:"edit",\s*tooltip:("Rename"|[a-zA-Z0-9_$]+),\s*onClick:([a-zA-Z0-9_$]+)\}\)`)
 	// Since 2.41 the menu translates its labels and declares two callbacks before it returns, and returns early when
 	// there is nothing to show.
@@ -124,7 +124,8 @@ var (
 	// project row's newChatLabel and onAddClick, whose call is the same start function.
 	// Since 2.41 the rows translate several labels between that row and the list, about 2,200 characters.
 	// Since 2.42 the row is handed the start function itself, as onAddProject, about 2,600 characters before the list.
-	mobileNewConvoButtonRe = regexp.MustCompile(`((?:"New Conversation in Workspace":\s{0,16}"New Conversation in Project"[\s\S]{1,600}?|newChatLabel:\s{0,16}[a-zA-Z0-9_$]{1,64}\s{0,16},\s{0,16}onAddClick:\s{0,16}[a-zA-Z0-9_$]{1,64}\s{0,16}=>\s{0,16}\{\s{0,16}[a-zA-Z0-9_$]{1,64}\.stopPropagation\(\s{0,16}\)|newChatLabel:\s{0,16}[a-zA-Z0-9_$]{1,64}\s{0,16},\s{0,16}sharedNewChatTooltipId:\s{0,16}[a-zA-Z0-9_$]{1,64}\s{0,16},\s{0,16}onAddProject)[:;][\r\n\s]{0,16})([a-zA-Z0-9_$]{1,64})((?:\([a-zA-Z0-9_$]{1,64}\)\}|,\s{0,16}onToggleCollapse:)[\s\S]{1,900}?[\s\S]{0,900}?[\s\S]{0,900}?[\s\S]{0,400}?([a-zA-Z0-9_$]{1,64})\.createElement\([a-zA-Z0-9_$]{1,64},\{items:)([a-zA-Z0-9_$]{1,64}(?:\.displayedFlatItems)?)(,\s{0,16}(?:variant:"sidebar",\s{0,16})?surface:)([a-zA-Z0-9_$]{1,64})((?:,\s{0,16}emptyMessage:[^,{}]{1,80})?(?:,\s{0,16}scrollElementRef:[a-zA-Z0-9_$]{1,64},\s{0,16}scrollMargin:[a-zA-Z0-9_$]{1,64})?,\s{0,16}subtitleContext:[a-zA-Z0-9_$]{1,64},\s{0,16}onToggleCollapseSection:[a-zA-Z0-9_$]{1,64},\s{0,16}onToggleSectionHeader:[a-zA-Z0-9_$]{1,64},\s{0,16}onTogglePagination:[a-zA-Z0-9_$]{1,64},\s{0,16}customHeaderRenderer:)([a-zA-Z0-9_$]{1,64})`)
+	// Since 2.43 the row also has a label and a tooltip for a new conversation in the cloud before that function.
+	mobileNewConvoButtonRe = regexp.MustCompile(`((?:"New Conversation in Workspace":\s{0,16}"New Conversation in Project"[\s\S]{1,600}?|newChatLabel:\s{0,16}[a-zA-Z0-9_$]{1,64}\s{0,16},\s{0,16}onAddClick:\s{0,16}[a-zA-Z0-9_$]{1,64}\s{0,16}=>\s{0,16}\{\s{0,16}[a-zA-Z0-9_$]{1,64}\.stopPropagation\(\s{0,16}\)|newChatLabel:\s{0,16}[a-zA-Z0-9_$]{1,64}\s{0,16},\s{0,16}sharedNewChatTooltipId:\s{0,16}[a-zA-Z0-9_$]{1,64}\s{0,16},\s{0,16}(?:cloudNewChatLabel:\s{0,16}[a-zA-Z0-9_$]{1,64}\s{0,16},\s{0,16}sharedCloudNewChatTooltipId:\s{0,16}[a-zA-Z0-9_$]{1,64}\s{0,16},\s{0,16})?onAddProject)[:;][\r\n\s]{0,16})([a-zA-Z0-9_$]{1,64})((?:\([a-zA-Z0-9_$]{1,64}\)\}|,\s{0,16}onToggleCollapse:)[\s\S]{1,900}?[\s\S]{0,900}?[\s\S]{0,900}?[\s\S]{0,400}?([a-zA-Z0-9_$]{1,64})\.createElement\([a-zA-Z0-9_$]{1,64},\{items:)([a-zA-Z0-9_$]{1,64}(?:\.displayedFlatItems)?)(,\s{0,16}(?:variant:"sidebar",\s{0,16})?surface:)([a-zA-Z0-9_$]{1,64})((?:,\s{0,16}emptyMessage:[^,{}]{1,80})?(?:,\s{0,16}scrollElementRef:[a-zA-Z0-9_$]{1,64},\s{0,16}scrollMargin:[a-zA-Z0-9_$]{1,64})?,\s{0,16}subtitleContext:[a-zA-Z0-9_$]{1,64},\s{0,16}onToggleCollapseSection:[a-zA-Z0-9_$]{1,64},\s{0,16}onToggleSectionHeader:[a-zA-Z0-9_$]{1,64},\s{0,16}onTogglePagination:[a-zA-Z0-9_$]{1,64},\s{0,16}customHeaderRenderer:)([a-zA-Z0-9_$]{1,64})`)
 	// Since 2.41 the page names the bundle with the language server's hash of it.
 	cacheBustRe = regexp.MustCompile(`src="/main\.js(\?v=[A-Za-z0-9_.-]{1,64})?"`)
 	// Since 2.41 the title and the message are translated into names first.
@@ -198,7 +199,6 @@ var (
 	scrollbarTimelineRe                   = regexp.MustCompile(`(function\s+[a-zA-Z0-9_$]+\(\)\{var\s+[a-zA-Z0-9_$]+=\s*globalThis\.ScrollTimeline;\s*return\s+typeof\s+[a-zA-Z0-9_$]+===\s*"function")(\?\s*[a-zA-Z0-9_$]+:\s*null\})`)
 	scrollbarDragRe                       = regexp.MustCompile(`([a-zA-Z0-9_$]+)=\s*([a-zA-Z0-9_$]+)\.current\.startScrollPos\s*\+\s*\(\s*\(\s*([a-zA-Z0-9_$]+)\s*\?\s*[a-zA-Z0-9_$]+\.clientX\s*:\s*([a-zA-Z0-9_$]+)\.clientY\s*\)\s*-\s*[a-zA-Z0-9_$]+\.current\.startCoord\s*\)\s*/\s*([a-zA-Z0-9_$]+)\s*\*\s*([a-zA-Z0-9_$]+(?:\.current)?)\.maxScrollPos\s*,\s*[a-zA-Z0-9_$]+\s*\?\s*([a-zA-Z0-9_$]+)\.scrollLeft=\s*[a-zA-Z0-9_$]+\s*:\s*[a-zA-Z0-9_$]+\.scrollTop=\s*[a-zA-Z0-9_$]+\s*,`)
 	websocketTransportDefaultRe           = regexp.MustCompile(websocketTransport.re.String() + "|" + websocketTransport242)
-	websocketLivenessProbeRe              = regexp.MustCompile(`(type:\s*"ping"\s*\}\s*\)\s*\)\s*;\s*var\s+[a-zA-Z0-9_$]+\s*=\s*[a-zA-Z0-9_$]+\.inboundFrameSeq\s*;\s*[a-zA-Z0-9_$]+\.probeTimer\s*=\s*setTimeout\(\s*\(\s*\)\s*=>\s*\{[\s\S]{0,400}?no frames for \d+ms and ping unanswered; closing socket[\s\S]{0,200}?\}\s*,\s*)(\d+(?:E\d+)?)(\)\s*\}\s*else\s+[a-zA-Z0-9_$]+\s*\(\s*[a-zA-Z0-9_$]+\s*\)\s*\}\s*,\s*\d+(?:E\d+)?\s*\)\s*\})`)
 	bootstrapLocalUserInfoRetryRe         = regexp.MustCompile(`async\s+function\s+([a-zA-Z0-9_$]+)\(a\)\{var\s+b=([de]),c=[de];try\{let\s+([de])=c\(await\s+b\(a\.lsClient\.getLocalUserInfo\(([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+,\{\}\))\)\)\),f=[de]\.username;return\{homeDirUri:([a-zA-Z0-9_$]+)\([de]\.homeDirUri\),username:f\}\}finally\{b\(\)\}\}`)
 	authStartupRetryRe                    = regexp.MustCompile(
 		`(_authState\.state\s*===\s*"uninitialized"\s*\)\s*\{\s*(?:[a-zA-Z0-9_$]+(?:\.[a-zA-Z0-9_$]+)*\s*=\s*[a-zA-Z0-9_$]+\(\s*[a-zA-Z0-9_$]+\s*\)\s*;\s*)?` +
@@ -295,8 +295,9 @@ var (
 			`(\s*return\s+(?:\(0,\s*[a-zA-Z0-9_$]+\.useCallback\)|[a-zA-Z0-9_$]+\.useCallback)\(\s*[a-zA-Z0-9_$]+\s*=>\s*[a-zA-Z0-9_$]+\.navigate\(\s*\{\s*\.\.\.[a-zA-Z0-9_$]+\s*,\s*from:\s*[a-zA-Z0-9_$]+\.from\s*\?\?\s*void 0\s*\}\s*\))`,
 	)
 	pluginMentionRemoteSignInRe = regexp.MustCompile(
-		`(function\s+[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\)\s*\{\s*var\s+([a-zA-Z0-9_$]+)\s*=\s*[a-zA-Z0-9_$]+\(\)\s*,\s*\{\s*startPluginAuthSignIn:\s*([a-zA-Z0-9_$]+)\s*\}[\s\S]{1,120}?,\s*([a-zA-Z0-9_$]+)\s*=\s*)` +
-			`([a-zA-Z0-9_$]+)\s*&&\s*([a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\.runtimeEnvironment\)\s*===\s*1)` +
+		`(function\s+[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\)\s*\{\s*var\s+([a-zA-Z0-9_$]+)\s*=\s*[a-zA-Z0-9_$]+\(\)\s*,\s*\{\s*startPluginAuthSignIn:\s*([a-zA-Z0-9_$]+)\s*\}[\s\S]{1,120}?(?:,|\.get\("preferredSignInMode"\)\s*\?\?\s*1\s*;\s*var\s)\s*([a-zA-Z0-9_$]+)\s*=\s*)` +
+			// Up to 2.42 the way to sign in is worked out from the host, and since 2.43 it is a setting of the app's.
+			`([a-zA-Z0-9_$]+)\s*&&\s*((?:[a-zA-Z0-9_$]+\([a-zA-Z0-9_$]+\.runtimeEnvironment\)|[a-zA-Z0-9_$]+)\s*===\s*1)` +
 			// The replacement ends the var statement before reassigning the
 			// flag, so the declaration must end here too. Otherwise a later
 			// name in it would become an undeclared assignment.
@@ -338,6 +339,8 @@ var (
 			`[a-zA-Z0-9_$]+\.createElement\(\s*[a-zA-Z0-9_$]+\s*,\s*\{\s*key\s*:\s*[a-zA-Z0-9_$]+\.id\s*,\s*(?:treeId|panelScope)\s*:\s*([a-zA-Z0-9_$]+)\s*,\s*` +
 			`tabId\s*:\s*[a-zA-Z0-9_$]+\.id\s*,\s*tab\s*:\s*[a-zA-Z0-9_$]+\s*\}\s*\)\s*\))`,
 	)
+	// sidePanelLegacyStripRe finds the tab strip that side panel is given. Since 2.43 a strip of images has a stripRef too.
+	sidePanelLegacyStripRe = regexp.MustCompile(`\{\s*stripRef\s*:\s*[a-zA-Z0-9_$]+\s*,\s*activeTabId\s*:`)
 	// conversationNavTabRe finds where opening a conversation picks the tab
 	// for the URL from the conversation's side panel. Only the mobile layout
 	// asks whether that panel is open.
@@ -976,7 +979,23 @@ func All() []Patch {
 			Kind:    Regexp,
 			Enabled: mobile,
 			FindRe:  mobileProjectSortOrderRe,
-			Replace: `if($3!=="custom"||$1.length===0)return $2;`,
+			Replace: `if(${3}${4}!=="custom"||${1}.length===0)return ${2};`,
+		},
+		// Since 2.43 the projects are sorted by the ids of the conversations in order, which are asked for by the same
+		// sort: see project_sort_243.go.
+		{
+			ID:           "mobile-project-sort-ids",
+			Desc:         "Ask for the conversations in the order the project folders are sorted by",
+			Target:       MainJS,
+			Kind:         Regexp,
+			Enabled:      mobile,
+			Optional:     true,
+			Requires:     "mobile-project-sort-order",
+			Precondition: hasProjectSortIds,
+			FindRe:       projectSortIds.re,
+			Accept:       func(g [][]byte) bool { return sameNames(g, projectSortIds.names) },
+			Replace:      `!=="custom"||`,
+			ReplaceMatch: func(g [][]byte, _ Options) string { return projectSortIdsReplace(g) },
 		},
 		// Antigravity's mobile settings component (jNb) only renders Settings and
 		// Workspaces sections, omitting the Projects and Not in Project sections
@@ -1046,8 +1065,9 @@ func All() []Patch {
 			Kind:    Regexp,
 			Enabled: mobile,
 			FindRe:  mobileTitlebarDeleteHookRe,
-			// Since 2.40 the hook also hands out the read and unread handlers, after the restore: group 3.
-			Replace: `{handleArchive:${1},handleRestore:${2}${3},handlePin:${4},handleUnpin:${5},isArchiveSupported:${6},handleDelete:agyDel,showDeleteModal:agyShowDel,setShowDeleteModal:agySetShowDel,showLoadingSpinner:agyDelSpin,handleCloseDeleteModal:agyCloseDel,handleShare:${7},showShareModal:${8},shareUrl:${9},handleCloseShareModal:${10},onShare:${11}${12}}=${13}(${14}??"")`,
+			// Since 2.40 the hook also hands out the read and unread handlers, after the restore: group 4. Since 2.43 it
+			// says whether the conversation is on another computer, which the dialog has a text of its own for.
+			Replace: `{handleArchive:${1},${2}handleRestore:${3}${4},handlePin:${5},handleUnpin:${6},isArchiveSupported:${7},handleDelete:agyDel,showDeleteModal:agyShowDel,isDeleteTargetRemote:agyDelRemote,setShowDeleteModal:agySetShowDel,showLoadingSpinner:agyDelSpin,handleCloseDeleteModal:agyCloseDel,handleShare:${8},showShareModal:${9},shareUrl:${10},handleCloseShareModal:${11},onShare:${12}${13}}=${14}(${15}??""${16})`,
 		},
 		{
 			ID:      "mobile-titlebar-delete-menu",
@@ -1075,7 +1095,7 @@ func All() []Patch {
 			Kind:    Regexp,
 			Enabled: mobile,
 			FindRe:  mobileTitlebarDeleteModalRe,
-			Replace: `${1}window.__agyDeleteModal&&typeof agyShowDel!=="undefined"?${4}.createElement(window.__agyDeleteModal,{isOpen:agyShowDel,onClose:agyCloseDel,onDelete:async function(){try{if(typeof agyDel==="function"&&${2})await agyDel()}catch(e){return}agySetShowDel(!1);var _b=document.querySelector('[data-testid="mobile-back-to-home"]');if(_b){_b.click()}else if(window.innerWidth<=768||(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)){try{window.history.replaceState(null,"","/");window.dispatchEvent(new PopStateEvent("popstate"))}catch(e){window.location.replace("/")}}},showLoadingSpinner:agyDelSpin}):null,`,
+			Replace: `${1}window.__agyDeleteModal&&typeof agyShowDel!=="undefined"?${4}.createElement(window.__agyDeleteModal,{isOpen:agyShowDel,onClose:agyCloseDel,onDelete:async function(){try{if(typeof agyDel==="function"&&${2})await agyDel()}catch(e){return}agySetShowDel(!1);var _b=document.querySelector('[data-testid="mobile-back-to-home"]');if(_b){_b.click()}else if(window.innerWidth<=768||(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)){try{window.history.replaceState(null,"","/");window.dispatchEvent(new PopStateEvent("popstate"))}catch(e){window.location.replace("/")}}},showLoadingSpinner:agyDelSpin,isRemoteConversation:agyDelRemote}):null,`,
 		},
 		{
 			ID:       "mobile-kebab-menu-pin-archive",
@@ -1650,7 +1670,9 @@ func All() []Patch {
 			Target:  MainJS,
 			Kind:    Regexp,
 			FindRe:  websocketLivenessProbeRe,
-			Replace: `${1}Math.max(3E4,${2})${3}`,
+			Replace: websocketLivenessProbeReplace,
+			// Since 2.43 the page also pings on coming back, which keeps its wait: see liveness_243.go.
+			ReplaceMatch: func(g [][]byte, _ Options) string { return renderWebsocketLivenessProbe(g) },
 		},
 
 		// During app bootstrap, getServerConfiguration and getMendelFlags catch
@@ -1893,7 +1915,7 @@ func All() []Patch {
 			Replace:      `${1}${2}?(window.__agyPaneTab?${4}.createElement(window.__agyPaneTab,{key:${2}.id,R:${4},treeId:${5},tab:${2},open:${9},idle:${4}.createElement(${7},{${8}:${5},isPaneOpen:!1})},${3}):${3}):${6}`,
 			// See side_panel_239.go for the 2.39 form.
 			Accept: func(g [][]byte) bool {
-				return g[sidePanelBody239.view] == nil || sameNames(g, sidePanelBody239.names)
+				return g[sidePanelBody239.view] == nil || sidePanelBody239IsKnown(g)
 			},
 			ReplaceMatch: func(g [][]byte, _ Options) string {
 				if g[sidePanelBody239.view] != nil {
@@ -1909,7 +1931,7 @@ func All() []Patch {
 			Kind:     Regexp,
 			Optional: true,
 			Precondition: func(b []byte) bool {
-				return bytes.Contains(b, []byte(`"data-side-panel-body"`)) && bytes.Contains(b, []byte(`stripRef:`))
+				return bytes.Contains(b, []byte(`"data-side-panel-body"`)) && sidePanelLegacyStripRe.Match(b)
 			},
 			FindRe:  sidePanelBodyLegacyRe,
 			Replace: `${1}${3}&&(window.__agyPaneTab?${5}.createElement(window.__agyPaneTab,{key:${3}.id,R:${5},treeId:${6},tab:${3},open:${2},idle:null},${4}):${4})`,

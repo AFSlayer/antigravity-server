@@ -14,13 +14,21 @@ package patches
 // panel is closed, so the hook stays while the file is held back. The pattern is the second branch of sidePanelBodyRe,
 // after its groups 1 to 9.
 var sidePanelBody239 = func() (s struct {
-	pattern    string
-	names      map[string][]int
-	view, rest int
+	pattern                      string
+	names                        map[string][]int
+	provider, view, closed, rest int
 }) {
 	b := shapeBuilder{groups: 9}
-	b.code(`"data-side-panel-body":!0},«tabs».map(«t»=>«React».createElement("div",{key:«t».mountKey,hidden:!«t».isSelected,className:«t».isSelected?"h-full w-full":"hidden h-full w-full"},`)
+	b.code(`"data-side-panel-body":!0},`)
+	// Since 2.43 an element that draws nothing comes first, which tells screen readers which tab is open.
+	b.raw(`\s*(?:[a-zA-Z0-9_$]+\.createElement\([a-zA-Z0-9_$]+,\s*\{loadStatusStore:[^{}]{1,500}\}\),\s*)?`)
+	b.code(`«tabs».map(«t»=>«React».createElement("div",{key:«t».mountKey,hidden:!«t».isSelected,className:«t».isSelected?"h-full w-full":"hidden h-full w-full"},`)
+	// Since 2.43 the view is inside a provider that it says through whether it is still loading. The provider stays
+	// outside the helper, and a file held back has said nothing, which reads as loaded.
 	b.raw(`\s*`)
+	s.provider = b.open()
+	b.raw(`(?:[a-zA-Z0-9_$]+\.createElement\([a-zA-Z0-9_$]+,\s*\{store:[a-zA-Z0-9_$]+,\s*panelKey:[a-zA-Z0-9_$]+\.id\},\s*)?`)
+	b.close()
 	s.view = b.open()
 	b.code(`«React».createElement(«view»,{panelScope:«scope»,tabId:«t».id,tab:«t».tab,isActive:«t».isSelected`)
 	// Since 2.41 the tab is also handed a way to hear that it was selected again.
@@ -31,11 +39,20 @@ var sidePanelBody239 = func() (s struct {
 	b.close()
 	s.rest = b.open()
 	b.raw(`\s*`)
+	s.closed = b.open()
+	b.raw(`(?:\)\s*)?`)
+	b.close()
 	b.code(`)),!«selected»&&«tabs».length===0&&«React».createElement(«empty»,{panelScope:«scope»,isPaneOpen:«open»})`)
 	b.close()
 	s.pattern, s.names = b.String(), b.names
 	return s
 }()
+
+// sidePanelBody239IsKnown says whether the names a 2.39 match uses twice are one name, and whether the view's provider,
+// where it has one, is closed after it.
+func sidePanelBody239IsKnown(g [][]byte) bool {
+	return sameNames(g, sidePanelBody239.names) && (len(g[sidePanelBody239.provider]) > 0) == (len(g[sidePanelBody239.closed]) > 0)
+}
 
 func renderSidePanelBody239(g [][]byte) string {
 	name := func(role string) string { return string(g[sidePanelBody239.names[role][0]]) }

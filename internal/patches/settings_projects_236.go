@@ -14,8 +14,10 @@ import (
 // which settingsProjects236IsKnown checks. Since 2.41 the view goes to a screen with a navigateToScreen function from a
 // hook instead of the store's dispatch, and its headings are translated names. Since 2.42 the view is a function
 // declaration that takes whether it is open, shows the app's own heading where it has one, and groups the screens in
-// sections between the list and the workspaces. Its match starts at the "var " inside the function, so that every
-// form starts with "var ", which keeps the search fast.
+// sections between the list and the workspaces. Since 2.43 it tells screen readers which screen is open, between the back
+// button's function and what it draws. Its match starts at the "var " inside the function, so that every
+// form starts with "var ", which keeps the search fast. A release breaks its lines where it likes, so white space is
+// allowed before every object the view hands on.
 const settingsProjects236Name = `[a-zA-Z0-9_$]+`
 
 var mobileSettingsProjects236 = func() string {
@@ -28,25 +30,26 @@ var mobileSettingsProjects236 = func() string {
 		`,showWorkspacesSection:` + n + `\}=` + n + `\(\)(?:;[^;]{1,200};var |,[^;]{1,300}?,)` + named("s236stack") + `=` + n + `\(!0\),[\s\S]{1,600}?;var ` +
 		named("s236current") + `=` + named("s236stackPath") + `\.path\[0\]\?\?` + n + `\.exiting\[0\],` + n + `=` + n +
 		`\?\.startsWith\("workspace:"\),\s*(?:\{navigateToScreen:` + named("s236navScreen") + `\}=\s*` + n + `\(\),\s*)?` + named("s236back") +
-		`=\s*\(\)=>\{[^{}]{0,120}\.pop\(\)\}(?:,\s*` + n + `=chrome\.i18n\.getMessage\("\d+"\))*;)` +
-		`(?P<s236list>return ` + named("s236react") + `\.createElement\("div",\{ref:` + named("s236stackHost") +
+		`=\s*\(\)=>\{[^{}]{0,120}\.pop\(\)\}(?:,\s*` + n + `=chrome\.i18n\.getMessage\("\d+"\))*` +
+		`(?:,\s*` + n + `=` + n + `\?\s*` + n + `\?\.slice\(10\):\s*void 0,[^{}]{1,300}?;\s*` + n + `\(\{isOpen:[^{}]{1,400}\}\))?;)` +
+		`(?P<s236list>return ` + named("s236react") + `\.createElement\("div",\s*\{ref:` + named("s236stackHost") +
 		`\.setHost,className:"relative h-full w-full overflow-hidden"\},\s*` + n + `\.createElement\(` + n + `,\s*\{offset:-` + n +
 		`,active:` + n + `,depth:0,footer:` + n + `\.includes\("Account"\)\?` + n + `\.createElement\("div",\s*\{className:"flex flex-col border-t border-border p-1"\},\s*` +
-		n + `\.createElement\(` + n + `,\{showChevron:!0,\s*className:"mx-1 px-3 py-2\.5",onClick:\(\)=>\{(?:` + named("s236dispatchAccount") + `\(` +
+		n + `\.createElement\(` + n + `,\s*\{showChevron:!0,\s*className:"mx-1 px-3 py-2\.5",onClick:\(\)=>\{(?:` + named("s236dispatchAccount") + `\(` +
 		named("s236navigate") + `\("Account"\)\)|` + named("s236navScreenAccount") + `\("Account"\));` + n + `\.push\("Account"\)\}\}\)\):\s*void 0\},\s*` +
-		`(?:\(` + n + `!==void 0\|\|` + n + `\.length>0\)&&)?` + n + `\.createElement\(` + named("s236header") + `,\{text:(?:"Settings"|` + n + `|` + n + `\?\?` + n + `)(?:,breakWords:` + n +
+		`(?:\(` + n + `!==void 0\|\|` + n + `\.length>0\)&&)?` + n + `\.createElement\(` + named("s236header") + `,\s*\{text:(?:"Settings"|` + n + `|` + n + `\?\?` + n + `)(?:,breakWords:` + n +
 		`!==void 0)?\}\),` + n + `\.map\(` + n + `=>` + n + `\.createElement\(` + named("s236item") +
-		`,\{key:` + n + `,text:` + n + `,label:` + n + `\(` + n + `\),\s*onClick:\(\)=>\{(?:` + n + `\(` + n + `\(` + n + `\)\)|` + n + `\(` + n + `\));` + n +
-		`\.push\(` + n + `\)\}\}\)\),\s*(?:[\s\S]{1,800}?,)?` + n + `&&` + n + `\.createElement\(` + n + `\.Fragment,null,` + n + `\.createElement\(` + n + `,\{text:(?:"Workspaces"|` + n + `)\}\),` + n + `\.map\(` + n + `=>` + n +
+		`,\s*\{key:` + n + `,text:` + n + `,label:` + n + `\(` + n + `\),\s*onClick:\(\)=>\{(?:` + n + `\(` + n + `\(` + n + `\)\)|` + n + `\(` + n + `\));` + n +
+		`\.push\(` + n + `\)\}\}\)\),\s*(?:[\s\S]{1,800}?,)?` + n + `&&` + n + `\.createElement\(` + n + `\.Fragment,\s*null,\s*` + n + `\.createElement\(` + n + `,\s*\{text:(?:"Workspaces"|` + n + `)\}\),` + n + `\.map\(` + n + `=>` + n +
 		`\.createElement\(` + n + `,\s*\{key:` + n + `\.uri,text:` + n + `\.name,\s*onClick:\(\)=>\{var ` + n + `=` + n + `\.uri;` + n + `\(` + n +
 		`\(\{workspaceUri:` + n + `\}\)\);` + n + `\.push\(` + "`" + `workspace:\$\{` + n + `\}` + "`" + `\)\}\}\)\)\))` +
-		`(?P<s236second>\),\s*` + named("s236currentShown") + `&&` + n + `\.createElement\(` + n + `,\{offset:1-` + n + `,active:` + n + `===\s*1,depth:1,exiting:` + n +
-		`\.exiting\.includes\(` + named("s236currentExiting") + `\),onExited:\(\)=>\{` + n + `\.onExited\(` + named("s236currentExited") + `\)\},header:` + n + `\.createElement\(` + n + `,\{onBack:` +
+		`(?P<s236second>\),\s*` + named("s236currentShown") + `&&` + n + `\.createElement\(` + n + `,\s*\{offset:1-` + n + `,active:` + n + `===\s*1,depth:1,exiting:` + n +
+		`\.exiting\.includes\(` + named("s236currentExiting") + `\),onExited:\(\)=>\{` + n + `\.onExited\(` + named("s236currentExited") + `\)\},header:` + n + `\.createElement\(` + n + `,\s*\{onBack:` +
 		named("s236backUsed") + `\}\)\},` + n + `\.createElement\(` + n + `\.Provider,\s*\{value:!0\},)` +
 		`(?P<s236content>` + n + `\?` + n + `\.createElement\(` + n + `,\s*null\):` + n + `\(` + named("s236currentDrawn") + `,\s*(?:` + n + `&&)?` + n + `===1\))` +
 		`(?P<s236tail>\)\)\)\};[\s\S]+?var a=` + named("s236useApp") + `\(\),(?:b=` + named("s236policy") + `\(\),c=b\|\||b=)!!a\.get\("settings"\)\?\.hideProjects[\s\S]{1,400}?` +
 		`(?:\{(?:settingsFeature:` + n + `,)?projectManagementFeature:` + n + `\}=(?P<s236pmContext>\(0,` + n + `\.useContext\)\(` + n + `\))|` + n +
-		`=(?P<s236pmHook>` + n + `\(\)),\{sharedNavItems:)[\s\S]{1,400}?,` + n + `=` + named("s236useProjects") + `\(` + n + `\??\.projectsStateProvider\))`
+		`=(?P<s236pmHook>` + n + `\(\)),\s*\{sharedNavItems:)[\s\S]{1,400}?,` + n + `=` + named("s236useProjects") + `\(` + n + `\??\.projectsStateProvider\))`
 }()
 
 // settingsProjectsParts are what the patch writes with: the names it calls and the pieces of the view it keeps.
